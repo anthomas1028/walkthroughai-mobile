@@ -1,35 +1,155 @@
-import { useBackTo } from '../lib/back-navigation';
+import { Image } from 'expo-image';
+import { Ionicons } from '@expo/vector-icons';
+import { useLocalSearchParams } from 'expo-router';
+import { memo, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, FlatList, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { AppBackdrop } from '../components/AppBackdrop';
 import { PhotoNavigation } from '../components/PhotoNavigation';
 import { ZoomableSource } from '../components/ZoomableSource';
-import { createPolishedStyles } from "../lib/polished-styles";
-import { AppBackdrop } from "../components/AppBackdrop";
-import { UI } from "../constants/design";
-import { Ionicons } from "@expo/vector-icons";
-import { Alert } from "../lib/alerts";
-import { router, useLocalSearchParams } from "expo-router";
-import { useEffect, useState, useRef } from "react";
-import { ActivityIndicator,  Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { API_BASE_URL, apiFetch } from "../lib/api";
+import { UI } from '../constants/design';
+import { useBackTo } from '../lib/back-navigation';
+import { useLocationPage, type LocationItem, type LocationPhoto } from '../lib/location-page';
+import { createPolishedStyles } from '../lib/polished-styles';
 
-type Photo={walkthrough_id:number;photo:string;photo_url:string|null;location:string;completed_at:string;item_count:number};
-type Item={id:number;walkthrough_id:number;item_number:number;photo:string|null;location:string;vendor:string|null;manufacturer:string|null;manufacturer_part_number:string|null;vendor_part_number:string|null;part_number:string|null;description:string|null;size_specification:string|null;package_quantity:string|null;completed_at?:string;walkthrough_completed_at:string};
-type Detail={location:string;photo_count:number;item_count:number;photos:Photo[];items:Item[]};
-function date(v:string){const d=new Date(/(?:Z|[+-]\d{2}:?\d{2})$/i.test(v)?v:`${v}Z`);return Number.isNaN(d.getTime())?v:d.toLocaleString()}
-export default function LocationDetail(){
-  const goBack = useBackTo('customer');
- const isZoomed=useRef(false);
- const p=useLocalSearchParams<{customerId?:string;customerName?:string;location?:string}>(); const id=Number(p.customerId||0); const location=typeof p.location==="string"?p.location:"Unassigned"; const customer=typeof p.customerName==="string"?p.customerName:"Customer";
- const [detail,setDetail]=useState<Detail|null>(null); const [loading,setLoading]=useState(true); const [viewer,setViewer]=useState<Photo|null>(null);
- useEffect(()=>{(async()=>{try{const r=await apiFetch(`${API_BASE_URL}/api/customers/${id}/locations/detail?name=${encodeURIComponent(location)}`);const d=await r.json();if(!r.ok||!d.success)throw new Error(d.error||"Location unavailable");setDetail(d.detail)}catch(e){Alert.alert("Unable to load location",e instanceof Error?e.message:"Location unavailable")}finally{setLoading(false)}})()},[id,location]);
- return <SafeAreaView style={s.safe}>
-      <AppBackdrop variant="quiet" /><View style={s.container}><View style={s.header}><Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={()=>goBack()} style={s.back}><Ionicons name="chevron-back" size={24} color="#FFFFFF" /></Pressable><View style={{flex:1}}><Text style={s.title}>{location}</Text><Text numberOfLines={1} style={s.subtitle}>{customer}</Text></View></View>
- {loading?<View style={s.center}><ActivityIndicator size="large" color="#3B82F6"/></View>:detail?<ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.content}>
-  <View style={s.summary}><Text style={s.summaryTitle}>Location Summary</Text><Text style={s.summaryText}>{detail.photo_count} photos • {detail.item_count} inventory items</Text></View>
-  <Text style={s.section}>Photos</Text><View style={s.grid}>{detail.photos.map((photo,index)=><Pressable key={`${photo.walkthrough_id}-${photo.photo}`} accessibilityRole="button" accessibilityLabel={`Open photo ${index+1}`} disabled={!photo.photo_url} onPress={()=>{isZoomed.current=false;if(photo.photo_url)setViewer(photo)}} style={s.photoCard}>{photo.photo_url?<Image source={{uri:photo.photo_url}} style={s.image}/>:<View style={[s.image,s.missing]}><Text style={s.missingText}>Photo unavailable</Text></View>}<View style={s.overlay}><Text style={s.overlayText}>#{index+1} • {photo.item_count} items</Text></View></Pressable>)}</View>
-  <Text style={s.section}>Inventory Items</Text>{detail.items.map((item,index)=><View key={item.id} style={s.item}><View style={s.itemHeader}><View style={s.num}><Text style={s.numText}>{index+1}</Text></View><View style={{flex:1}}><Text style={s.itemTitle}>{item.description||item.manufacturer_part_number||item.vendor_part_number||item.part_number||"Inventory Item"}</Text><Text style={s.itemDate}>Walkthrough #{item.walkthrough_id} • {date(item.walkthrough_completed_at)}</Text></View></View>{item.vendor?<Text style={s.line}><Text style={s.label}>Vendor: </Text>{item.vendor}</Text>:null}{item.manufacturer?<Text style={s.line}><Text style={s.label}>Manufacturer: </Text>{item.manufacturer}</Text>:null}{item.manufacturer_part_number?<Text style={s.line}><Text style={s.label}>Manufacturer Part #: </Text>{item.manufacturer_part_number}</Text>:null}{item.vendor_part_number?<Text style={s.line}><Text style={s.label}>Vendor Part #: </Text>{item.vendor_part_number}</Text>:null}{item.size_specification?<Text style={s.line}><Text style={s.label}>Size: </Text>{item.size_specification}</Text>:null}</View>)}
- </ScrollView>:<View style={s.center}><Text style={s.empty}>Location unavailable.</Text></View>}</View>
- <Modal visible={viewer!==null} animationType="fade" presentationStyle="pageSheet" onRequestClose={()=>setViewer(null)}><SafeAreaView style={s.viewer}><View style={s.viewerHeader}><Pressable accessibilityRole="button" onPress={()=>setViewer(null)} style={s.close}><Text style={s.closeText}>Close</Text></Pressable><Text numberOfLines={2} style={s.viewerTitle}>{viewer?.photo}</Text><View style={{width:68}}/></View>{viewer?.photo_url?<PhotoNavigation photos={(detail?.photos||[]).filter(p=>p.photo_url).map(p=>({uri:p.photo_url!,label:p.photo}))} current={{uri:viewer.photo_url,label:viewer.photo}} isZoomed={isZoomed} onSelect={p=>{isZoomed.current=false;setViewer(detail?.photos.find(photo=>photo.photo_url===p.uri)||null)}}><ZoomableSource key={viewer.photo_url} uri={viewer.photo_url} isZoomed={isZoomed}/></PhotoNavigation>:null}</SafeAreaView></Modal>
- </SafeAreaView>
+type Params = { customerId?: string; customerName?: string; location?: string; photoCount?: string; itemCount?: string };
+
+export default function LocationDetail() {
+  const params = useLocalSearchParams<Params>();
+  return <LocationGallery key={JSON.stringify([params.customerId, params.location])} {...params} />;
 }
-const s=createPolishedStyles({safe:{flex:1,backgroundColor:"#091321"},container:{flex:1,paddingHorizontal:UI.screenPadding,paddingTop:14},header:{flexDirection:"row",alignItems:"center",marginBottom:12},back:{width:UI.navigationSize,height:UI.navigationSize,borderRadius:14,backgroundColor:"#17243A",borderWidth:1,borderColor:"#31547D",alignItems:"center",justifyContent:"center",marginRight:13},backText:{color:"#FFF",fontSize:34,lineHeight:36,marginTop:-3},title:{flexShrink: 1, color:"#FFF",fontSize:UI.pageTitle,fontWeight:"800"},subtitle:{color:"#94A3B8",fontSize:14,marginTop:3},content:{paddingBottom:30},summary:{backgroundColor:"#17283D",borderRadius:UI.cardRadius,borderWidth:1,borderColor:"#31547D",padding:UI.cardPadding,marginBottom:18},summaryTitle:{color:"#FFF",fontSize:18,fontWeight:"800"},summaryText:{color:"#BFDBFE",marginTop:6},section:{color:"#FFF",fontSize:19,fontWeight:"800",marginBottom:11},grid:{flexDirection:"row",flexWrap:"wrap",gap:10,marginBottom:22},photoCard:{width:"48%",aspectRatio:1,borderRadius:16,overflow:"hidden",borderWidth:1,borderColor:"#304B6A",backgroundColor:"#122033"},image:{width:"100%",height:"100%"},missing:{alignItems:"center",justifyContent:"center"},missingText:{color:"#94A8C0"},overlay:{position:"absolute",left:7,right:7,bottom:7,borderRadius:10,backgroundColor:"rgba(6,18,31,.88)",padding:7},overlayText:{color:"#FFF",fontSize:12,fontWeight:"800"},item:{backgroundColor:"#122033",borderRadius:17,borderWidth:1,borderColor:"#2B3E56",padding:15,marginBottom:11},itemHeader:{flexDirection:"row",alignItems:"flex-start",marginBottom:12},num:{width:32,height:32,borderRadius:10,backgroundColor:"#2D6BF0",alignItems:"center",justifyContent:"center",marginRight:10},numText:{color:"#FFF",fontWeight:"800"},itemTitle:{color:"#FFF",fontSize:15,fontWeight:"800"},itemDate:{color:"#94A8C0",fontSize:12,marginTop:4},line:{color:"#D8E2F0",fontSize:13,lineHeight:20,marginTop:3},label:{color:"#8FA1B9",fontWeight:"700"},center:{flex:1,alignItems:"center",justifyContent:"center"},empty:{color:"#94A3B8"},viewer:{flex:1,backgroundColor:"#02070D"},viewerHeader:{minHeight:68,flexDirection:"row",alignItems:"center",paddingHorizontal:14,borderBottomWidth:1,borderBottomColor:"#26384E"},close:{width:68,minHeight:40,borderRadius:12,backgroundColor:"#17283C",alignItems:"center",justifyContent:"center"},closeText:{color:"#BFD5EA",fontWeight:"800"},viewerTitle:{flex:1,color:"#FFF",textAlign:"center",fontWeight:"800"},viewerImage:{flex:1,width:"100%"}});
+
+const ItemCard = memo(function ItemCard({ item, index }: { item: LocationItem; index: number }) {
+  const timestamp = item.walkthrough_completed_at;
+  const parsed = new Date(/(?:Z|[+-]\d{2}:?\d{2})$/i.test(timestamp) ? timestamp : timestamp + 'Z');
+  const fields = [
+    ['Vendor', item.vendor], ['Manufacturer', item.manufacturer],
+    ['Manufacturer Part #', item.manufacturer_part_number], ['Vendor Part #', item.vendor_part_number],
+    ['Size', item.size_specification],
+  ];
+  return <View style={s.item}>
+    <Text style={s.itemTitle}>{index + 1}. {item.description || item.manufacturer_part_number || item.vendor_part_number || item.part_number || 'Inventory Item'}</Text>
+    <Text style={s.subtitle}>Walkthrough #{item.walkthrough_id} · {Number.isNaN(parsed.getTime()) ? timestamp : parsed.toLocaleString()}</Text>
+    {fields.map(([label, value]) => value ? <Text key={label} style={s.line}>{label}: {value}</Text> : null)}
+  </View>;
+});
+
+function LocationGallery({ customerId, customerName, location = 'Unassigned', photoCount, itemCount }: Params) {
+  const goBack = useBackTo('customer');
+  const [tab, setTab] = useState<'photos' | 'items'>('photos');
+  const [viewer, setViewer] = useState<LocationPhoto | null>(null);
+  const selected = useRef<LocationPhoto | null>(null);
+  const isZoomed = useRef(false);
+  const photos = useLocationPage<LocationPhoto>(Number(customerId), location, 'photos', tab === 'photos');
+  const items = useLocationPage<LocationItem>(Number(customerId), location, 'items', tab === 'items');
+  const page = tab === 'photos' ? photos : items;
+  const photoTotal = photos.total ?? photoCount;
+  const itemTotal = items.total ?? photos.itemCount ?? itemCount;
+  const navigation = useMemo(() => photos.rows.map(p => ({ uri: p.photo_url, label: p.photo })), [photos.rows]);
+
+  const open = (photo: LocationPhoto | null) => {
+    isZoomed.current = false;
+    selected.current = photo;
+    setViewer(photo);
+  };
+  const nextPageInViewer = async () => {
+    const current = selected.current;
+    const next = await photos.load();
+    if (current && current === selected.current && next.length) open(next[0]);
+  };
+  const more = () => {
+    if (page.rows.length && page.hasMore && !page.error) void page.load();
+  };
+  const footer = page.error ? (
+    <Pressable accessibilityRole="button" onPress={() => void page.load()} style={s.feedback}>
+      <Text style={s.line}>{page.error}</Text><Text style={s.action}>Try again</Text>
+    </Pressable>
+  ) : page.loading ? <ActivityIndicator style={s.feedback} accessibilityLabel={'Loading ' + tab} color="#79ABFF" /> : null;
+  const empty = page.total === 0 ? <Text style={s.feedbackText}>No {tab === 'items' ? 'inventory items' : 'photos'} at this location.</Text> : null;
+
+  return <SafeAreaView style={s.safe}>
+    <AppBackdrop variant="quiet" />
+    <View style={s.container}>
+      <View style={s.header}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => goBack()} style={s.back}>
+          <Ionicons name="chevron-back" size={24} color="white" />
+        </Pressable>
+        <View style={s.heading}><Text style={s.title}>{location}</Text><Text style={s.subtitle}>{customerName || 'Customer'}</Text></View>
+      </View>
+      <View style={s.summary}>
+        <Text style={s.summaryTitle}>Location Summary</Text>
+        <Text style={s.line}>{photoTotal ?? '…'} photos · {itemTotal ?? '…'} inventory items</Text>
+      </View>
+      <View style={s.tabs} accessibilityRole="tablist">
+        {(['photos', 'items'] as const).map(value => <Pressable key={value} accessibilityRole="tab"
+          accessibilityState={{ selected: tab === value }} onPress={() => setTab(value)}
+          style={[s.tab, tab === value && s.selectedTab]}>
+          <Text style={s.tabText}>{value === 'photos' ? 'Photos' : 'Inventory items'}</Text>
+        </Pressable>)}
+      </View>
+      {tab === 'photos' ? (
+        <FlatList key="photos" data={photos.rows} numColumns={2} columnWrapperStyle={s.pair}
+          initialNumToRender={3} maxToRenderPerBatch={2} windowSize={3} onEndReachedThreshold={0.5}
+          onEndReached={more} ListFooterComponent={footer} ListEmptyComponent={empty}
+          keyExtractor={p => JSON.stringify([p.walkthrough_id, p.photo])}
+          renderItem={({ item, index }) => <Pressable style={s.photoCard} accessibilityRole="button"
+            accessibilityLabel={'Open photo ' + (index + 1)} onPress={() => open(item)}>
+            <Image source={{ uri: item.thumbnail_url }} cachePolicy="memory-disk" contentFit="cover"
+              recyclingKey={item.thumbnail_url} style={StyleSheet.absoluteFill} />
+            <View style={s.overlay}><Text style={s.overlayText}>#{index + 1} · {item.item_count} items</Text></View>
+          </Pressable>} />
+      ) : (
+        <FlatList key="items" data={items.rows} initialNumToRender={6} maxToRenderPerBatch={8} windowSize={5}
+          onEndReachedThreshold={0.5} onEndReached={more} ListFooterComponent={footer} ListEmptyComponent={empty}
+          keyExtractor={item => String(item.id)} renderItem={({ item, index }) => <ItemCard item={item} index={index} />} />
+      )}
+    </View>
+    <Modal visible={!!viewer} animationType="fade" presentationStyle="pageSheet" onRequestClose={() => open(null)}>
+      <SafeAreaView style={s.viewer}>
+        <View style={s.viewerHeader}>
+          <Pressable accessibilityRole="button" onPress={() => open(null)} style={s.close}><Text style={s.action}>Close</Text></Pressable>
+          <Text numberOfLines={2} style={s.viewerTitle}>{viewer?.photo}</Text><View style={s.closeSpacer} />
+        </View>
+        {viewer && <PhotoNavigation photos={navigation} current={{ uri: viewer.photo_url, label: viewer.photo }}
+          totalCount={photos.total ?? navigation.length} onLoadNext={() => void nextPageInViewer()} isZoomed={isZoomed}
+          onSelect={p => open(photos.rows.find(item => item.photo_url === p.uri) ?? null)}>
+          {photos.error && <Pressable accessibilityRole="button" onPress={() => void nextPageInViewer()} style={s.feedback}>
+            <Text style={s.action}>Couldn’t load the next photos · Retry</Text></Pressable>}
+          <ZoomableSource key={viewer.photo_url} uri={viewer.photo_url} previewUri={viewer.thumbnail_url} isZoomed={isZoomed} />
+        </PhotoNavigation>}
+      </SafeAreaView>
+    </Modal>
+  </SafeAreaView>;
+}
+
+const s = createPolishedStyles({
+  safe: { flex: 1, backgroundColor: '#091321' },
+  container: { flex: 1, paddingHorizontal: UI.screenPadding, paddingTop: 14 },
+  header: { flexDirection: 'row', alignItems: 'center', marginBottom: 12 },
+  heading: { flex: 1 },
+  back: { width: UI.navigationSize, height: UI.navigationSize, borderRadius: 14, backgroundColor: '#17243A', alignItems: 'center', justifyContent: 'center', marginRight: 13 },
+  title: { color: '#FFF', fontSize: UI.pageTitle, fontWeight: '800' },
+  subtitle: { color: '#AFBED0', fontSize: 13, marginTop: 3 },
+  summary: { backgroundColor: '#17283D', borderRadius: UI.cardRadius, borderWidth: 1, borderColor: '#31547D', padding: UI.cardPadding, marginBottom: 10 },
+  summaryTitle: { color: '#FFF', fontSize: 18, fontWeight: '800' },
+  line: { color: '#D8E2F0', fontSize: 14, marginTop: 4 },
+  tabs: { flexDirection: 'row', gap: 8, marginBottom: 10 },
+  tab: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 10, backgroundColor: '#152338' },
+  selectedTab: { backgroundColor: '#244778' },
+  tabText: { color: '#FFF', fontWeight: '700' },
+  pair: { justifyContent: 'space-between' },
+  photoCard: { width: '49%', aspectRatio: 1, marginBottom: 8, borderRadius: 14, overflow: 'hidden', backgroundColor: '#122033', borderWidth: 1, borderColor: '#304B6A' },
+  overlay: { position: 'absolute', left: 7, right: 7, bottom: 7, padding: 7, borderRadius: 8, backgroundColor: 'rgba(6,18,31,.88)' },
+  overlayText: { color: '#FFF', fontSize: 12, fontWeight: '800' },
+  item: { backgroundColor: '#122033', borderRadius: 14, borderWidth: 1, borderColor: '#2B3E56', padding: 14, marginBottom: 10 },
+  itemTitle: { color: '#FFF', fontSize: 16, fontWeight: '800' },
+  feedback: { alignItems: 'center', justifyContent: 'center', padding: 16 },
+  feedbackText: { color: '#AFBED0', paddingVertical: 16 },
+  action: { color: '#BFD5EA', fontWeight: '700' },
+  viewer: { flex: 1, backgroundColor: '#02070D' },
+  viewerHeader: { minHeight: 60, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, borderBottomWidth: 1, borderBottomColor: '#26384E' },
+  close: { width: 64, alignItems: 'center', justifyContent: 'center' },
+  closeSpacer: { width: 64 },
+  viewerTitle: { flex: 1, color: '#FFF', textAlign: 'center', fontWeight: '800' },
+});

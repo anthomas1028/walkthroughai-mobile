@@ -182,13 +182,15 @@ export default function CustomerDashboardScreen() {
       },
     });
 
-  const openLocation = (location: string) =>
+  const openLocation = (location: LocationSummary) =>
     router.push({
       pathname: "/location-detail",
       params: {
         customerId: String(customerId),
         customerName: name,
-        location,
+        location: location.name,
+        photoCount: String(location.photo_count),
+        itemCount: String(location.item_count),
         readOnly: isReadOnly ? "true" : "false",
       },
     });
@@ -384,7 +386,7 @@ export default function CustomerDashboardScreen() {
                     dashboard.locations.map((location, index) => (
                       <Pressable accessibilityRole="button"
                         key={location.name}
-                        onPress={() => openLocation(location.name)}
+                        onPress={() => openLocation(location)}
                         style={[
                           s.listRow,
                           index === dashboard.locations.length - 1 &&
