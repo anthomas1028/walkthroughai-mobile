@@ -3140,6 +3140,10 @@ export default function UploadScreen() {
               {Boolean(teamSessionId) && errorMessage.includes('another device') && <Pressable accessibilityRole="button" onPress={() => Alert.alert('Reload saved contribution?', 'This replaces unsaved edits on this device with the latest saved version. Your source photos remain available.', [{text:'Cancel',style:'cancel'},{text:'Reload saved version',onPress:()=>void reloadTeamContribution()}])} style={styles.primaryButton}><Text style={styles.primaryButtonText}>Reload saved contribution</Text></Pressable>}
               {!correctedWorkbookUrl && <Pressable accessibilityRole="button" disabled={isFinalizing || isProcessing} onPress={() => void finalizeWalkthrough(false)} style={styles.primaryButton}><Text style={styles.primaryButtonText}>{isFinalizing ? 'Saving inventory…' : 'Save inventory'}</Text></Pressable>}
               {Boolean(correctedWorkbookUrl) && Boolean(teamSessionId) && <Pressable accessibilityRole="button" disabled={isFinalizing} style={styles.primaryButton} onPress={() => router.replace({ pathname: '/shared', params: { visitId: teamSessionId } })}><Text style={styles.primaryButtonText}>Contribution saved · Open shared walkthrough</Text></Pressable>}
+              {correctedWorkbookUrl && savedLayout && <Pressable accessibilityRole="button"
+                style={styles.secondaryButton} onPress={()=>router.push({pathname:'/walkthrough-detail',params:{walkthroughId:String(savedLayout.id),section:'cross-references'}})}>
+                <Text style={styles.secondaryButtonText}>View Fastenal cross-references</Text>
+              </Pressable>}
               {correctedWorkbookUrl && !teamSessionId && (
                 <CompletedWalkthroughActions remainingCount={remainingCount} recipientEmail={recipientEmail}
                   busy={isFinalizing} onView={openCorrectedWorkbook}

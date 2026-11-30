@@ -9,7 +9,7 @@ type Item = {
   manufacturer?:string|null; manufacturer_part_number?:string|null; fastenal_part_number?:string|null;
 };
 
-export function CrossReferenceReview({item, match, onSaved}: {item:Item; match?:FastenalMatch|null; onSaved:()=>void}) {
+export function CrossReferenceReview({item, match, onSaved, onResearched}: {item:Item; match?:FastenalMatch|null; onSaved:()=>void; onResearched:()=>void}) {
   const [draft,setDraft] = useState<string|null>(null);
   const [found,setFound] = useState<FastenalMatch|null>(null);
   const [busy,setBusy] = useState(false);
@@ -33,7 +33,7 @@ export function CrossReferenceReview({item, match, onSaved}: {item:Item; match?:
         const result=await response.json();
         if(!response.ok) throw new Error(result.error || 'Catalog research could not finish.');
         if(!mounted.current)return;
-        if(result.status==='complete'){setFound(result.match);setMessage('');return;}
+        if(result.status==='complete'){setFound(result.match);setMessage('');onResearched();return;}
         await new Promise(resolve=>setTimeout(resolve,2500));
       }
       if(mounted.current)setMessage('Research is still pending. Check again shortly.');

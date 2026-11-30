@@ -1,4 +1,6 @@
 import { PartPhotoStrip } from '../components/PartPhotoStrip';
+import { ReferenceOverview, WalkthroughReferences } from '../components/WalkthroughReferences';
+import { referenceCounts, referenceMatch } from '../lib/cross-reference-status';
 import { CrossReferenceReview } from '../components/CrossReferenceReview';
 import { FastenalPart } from '../components/FastenalPart';
 import { savedParts, type PartPhoto, type SourcingPart } from '../lib/part-photos';
@@ -112,7 +114,7 @@ type PhotoViewer = {
   label: string;
 };
 
-type MetricView = "photos" | "areas" | "vendors" | null;
+type MetricView = "photos" | "areas" | "vendors" | "cross-references" | null;
 
 type VendorGroup = {
   name: string;
@@ -188,7 +190,7 @@ function DetailRow({ label, value }: { label: string; value?: string | null }) {
 export default function WalkthroughDetailScreen() {
   const { session } = useAuth();
   const goBack = useBackTo('history');
-  const params = useLocalSearchParams<{ walkthroughId?: string; itemId?: string; photoName?: string; customerName?: string }>();
+  const params = useLocalSearchParams<{ walkthroughId?: string; section?: string; itemId?: string; photoName?: string; customerName?: string }>();
   const walkthroughId = Number(params.walkthroughId || 0);
   const fallbackCustomer = typeof params.customerName === "string" ? params.customerName : "Customer";
   const { width: windowWidth, height: windowHeight, fontScale } = useWindowDimensions();
@@ -202,7 +204,7 @@ export default function WalkthroughDetailScreen() {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isSharing, setIsSharing] = useState(false);
   const [selectedLocation, setSelectedLocation] = useState<string | null>(null);
-  const [selectedMetricView, setSelectedMetricView] = useState<MetricView>(null);
+  const [selectedMetricView, setSelectedMetricView] = useState<MetricView>(params.section === "cross-references" ? "cross-references" : null);
   const [selectedVendor, setSelectedVendor] = useState<string | null>(null);
   const [selectedItem, setSelectedItem] = useState<WalkthroughItem | null>(null);
   const [photoViewer, setPhotoViewer] = useState<PhotoViewer | null>(null);
@@ -212,6 +214,13 @@ export default function WalkthroughDetailScreen() {
   const photoViewerIsZoomed = useRef(false);
   const [itemGallery, setItemGallery] = useState<{title: string; photos: PhotoViewer[]} | null>(null);
   const inventory = useMemo(() => savedParts(walkthrough?.items || [], walkthrough?.sourcing_parts), [walkthrough]);
+
+  const counts = useMemo(() => referenceCounts(inventory), [inventory]);
+  useEffect(() => {
+    setSelectedMetricView(params.section === "cross-references" ? "cross-references" : null);
+    setSelectedLocation(null);
+    setSelectedVendor(null);
+  }, [walkthroughId, params.section]);
 
   const loadWalkthrough = useCallback(async (showLoading = true) => {
     if (!walkthroughId) {
@@ -449,7 +458,7 @@ export default function WalkthroughDetailScreen() {
           ? "Areas"
           : selectedMetricView === "vendors"
             ? "Vendors"
-            : "Walkthrough Report";
+            : selectedMetricView === "cross-references" ? "Fastenal cross-references" : "Walkthrough Report";
 
   const headerSubtitle = showingParts || showingMetricView
     ? customerName
@@ -571,6 +580,7 @@ export default function WalkthroughDetailScreen() {
                   </View>
                 </View>
 
+                <ReferenceOverview counts={counts} onOpen={() => setSelectedMetricView("cross-references")} />
                 <View style={styles.statGrid}>
                   <Pressable
                     accessibilityRole="button"
@@ -679,6 +689,8 @@ export default function WalkthroughDetailScreen() {
                 )}
 
               </>
+            ) : selectedMetricView === "cross-references" ? (
+              <WalkthroughReferences items={inventory} counts={counts} onOpen={setSelectedItem} />
             ) : selectedMetricView === "photos" ? (
               <>
                 <View style={styles.metricSummary}>
@@ -850,7 +862,7 @@ export default function WalkthroughDetailScreen() {
                         <Ionicons name="chevron-forward" size={20} color="#6F829A" />
                       </Pressable>
 
-                      <FastenalPart match={item.part?.fastenal_match} />
+                      <FastenalPart match={referenceMatch(item)} />
                       {itemPhotos(item).length > 1
                         ? <PartPhotoStrip photos={itemPhotos(item)} onSelect={photo => showItemPhoto(item, photo)} />
                         : itemPhotos(item).map(photo => <Pressable key={photo.name} accessibilityRole="button"
@@ -899,7 +911,7 @@ export default function WalkthroughDetailScreen() {
                 selectedItem.part ? selectedItem.part.item_ids.includes(row.id) : row.id === selectedItem.id
               ).map(row => <View key={row.id}>
                 {(selectedItem.part?.item_ids.length || 0) > 1 && <Text style={styles.partMeta}>{row.photo}</Text>}
-                <CrossReferenceReview item={row} match={row.fastenal_match}
+                <CrossReferenceReview item={row} match={row.fastenal_match} onResearched={() => void loadWalkthrough(false)}
                   onSaved={() => { setSelectedItem(null); void loadWalkthrough(false); }} />
                 <SourcingItemEditor item={row} onSaved={() => { setSelectedItem(null); void loadWalkthrough(false); }} />
               </View>)}
@@ -911,7 +923,7 @@ export default function WalkthroughDetailScreen() {
                 <DetailRow label="Vendor" value={selectedItem.vendor} />
                 <DetailRow label="Manufacturer" value={selectedItem.manufacturer} />
                 <DetailRow label="Manufacturer Part #" value={selectedItem.manufacturer_part_number} />
-                <FastenalPart match={selectedItem.part?.fastenal_match} />
+                <FastenalPart match={referenceMatch(selectedItem)} />
                 <DetailRow label="Vendor Part #" value={selectedItem.vendor_part_number} />
                 <DetailRow label="Observed Part # (unclassified)" value={selectedItem.part_number} />
                 <DetailRow label="Customer Part #" value={selectedItem.customer_part_number} />
