@@ -1,4 +1,5 @@
 import { PartPhotoStrip } from '../components/PartPhotoStrip';
+import { ReportCatalogLookup } from '../components/ReportCatalogLookup';
 import { ReferenceOverview, WalkthroughReferences } from '../components/WalkthroughReferences';
 import { referenceCounts, referenceMatch } from '../lib/cross-reference-status';
 import { CrossReferenceReview } from '../components/CrossReferenceReview';
@@ -690,7 +691,10 @@ export default function WalkthroughDetailScreen() {
 
               </>
             ) : selectedMetricView === "cross-references" ? (
-              <WalkthroughReferences items={inventory} counts={counts} onOpen={setSelectedItem} />
+              <>
+                {walkthrough?.is_read_only === false && <ReportCatalogLookup key={walkthroughId} walkthroughId={walkthroughId} refresh={()=>void loadWalkthrough(false)} />}
+                <WalkthroughReferences items={inventory} counts={counts} onOpen={setSelectedItem} />
+              </>
             ) : selectedMetricView === "photos" ? (
               <>
                 <View style={styles.metricSummary}>
