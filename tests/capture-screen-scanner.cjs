@@ -89,4 +89,36 @@ function find(tree, type) { const values = []; const walk = node => { if (!node 
   assert.deepEqual(offsets, [212]);
   assert.deepEqual(areaNames(), ['Scan in Third', 'Scan in Second', 'Scan in First']);
   console.log('PASS: visible area scanner at zero photos, offline scan save, stable scan identity, no invented part numbers and scan-only continuation.');
+  const readyIndex = 0;
+  const groupsIndex = readyIndex + 1;
+  const savedGroup = { id: 'saved', name: 'Saved area', photos: [], scans: [scan] };
+  let restored = [savedGroup];
+  let effects = [];
+  let wentBack = false;
+  stubs.react.useEffect = effect => effects.push(effect);
+  stubs['../lib/drafts'].restoreGroups = async () => restored;
+  stubs['../lib/capture-drafts'].captureDrafts = async () => [];
+  stubs['../lib/back-navigation'].useBackTo = () => () => { wentBack = true; };
+  stubs['expo-router'].useLocalSearchParams = () => ({ customerId: '7', resumeCapture: 'items' });
+  async function openShortcut() {
+    alert = undefined;
+    effects = [];
+    render();
+    const restoreEffect = effects.find(effect => effect.toString().includes('restoreGroups'));
+    assert.ok(restoreEffect, 'Expected the capture restore effect');
+    restoreEffect();
+    await new Promise(resolve => setTimeout(resolve, 0));
+  }
+  await openShortcut();
+  assert.equal(alert, undefined, 'Resume should reopen an existing scan-only draft directly');
+  assert.equal(states[groupsIndex][0], savedGroup);
+  assert.equal(states[readyIndex], true);
+  restored = null;
+  await openShortcut();
+  assert.equal(alert[0], 'Saved items unavailable');
+  assert.equal(states[readyIndex], false, 'Autosave must stay paused for a missing capture');
+  alert[2].find(button => button.text === 'Go back').onPress();
+  assert.equal(wentBack, true);
+  assert.equal(states[readyIndex], false);
+  console.log('PASS: resume restores a scan-only draft and protects a missing capture from empty autosaves.');
 })().catch(error => { console.error(error); process.exitCode = 1; });

@@ -9,10 +9,16 @@
     "userInterfaceStyle": "dark",
     "newArchEnabled": true,
     "ios": {
-      "supportsTablet": false,
+      "supportsTablet": true,
       "bundleIdentifier": "com.andrewthomas.walkthroughai",
       "buildNumber": "4",
       "infoPlist": {
+        "UISupportedInterfaceOrientations~ipad": [
+          "UIInterfaceOrientationPortrait",
+          "UIInterfaceOrientationPortraitUpsideDown",
+          "UIInterfaceOrientationLandscapeLeft",
+          "UIInterfaceOrientationLandscapeRight"
+        ],
         "NSCameraUsageDescription": "Walkthrough AI uses your camera to photograph industrial products during a walkthrough.",
         "NSPhotoLibraryUsageDescription": "Walkthrough AI uses your photo library so you can select industrial product photos for analysis.",
         "NSPhotoLibraryAddUsageDescription": "Walkthrough AI can save generated reports and images to your device.",

@@ -189,7 +189,8 @@ export default function WalkthroughDetailScreen() {
   const params = useLocalSearchParams<{ walkthroughId?: string; itemId?: string; photoName?: string; customerName?: string }>();
   const walkthroughId = Number(params.walkthroughId || 0);
   const fallbackCustomer = typeof params.customerName === "string" ? params.customerName : "Customer";
-  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
+  const { width: windowWidth, height: windowHeight, fontScale } = useWindowDimensions();
+  const wideReport = windowWidth >= 760 && fontScale <= 1.2;
   const safeAreaInsets = useSafeAreaInsets();
   const [viewerSize, setViewerSize] = useState({ width: windowWidth, height: Math.max(windowHeight - 120, 320) });
   const { width: viewerWidth, height: viewerHeight } = viewerSize;
@@ -533,12 +534,47 @@ export default function WalkthroughDetailScreen() {
                   </View>
                 </View>
 
+                <View style={[styles.exportCard, wideReport && styles.exportWide]}>
+                  <Pressable
+                    accessibilityRole="button"
+                    disabled={isSharing || !walkthrough.download_url}
+                    onPress={downloadAndShareWorkbook}
+                    style={({ pressed }) => [
+                      styles.shareButton,
+                      wideReport && styles.shareButtonWide,
+                      pressed && styles.buttonPressed,
+                      (isSharing || !walkthrough.download_url) && styles.disabled,
+                    ]}
+                  >
+                    {isSharing ? (
+                      <ActivityIndicator color="#FFFFFF" />
+                    ) : (
+                      <>
+                        <Ionicons name="document-text-outline" size={20} color="#FFFFFF" />
+                        <Text style={styles.shareButtonText}>{Platform.OS === "web" ? "Download Excel" : "Open Excel report"}</Text>
+                      </>
+                    )}
+                  </Pressable>
+                  <View style={styles.exportStatusRow}>
+                    <Ionicons
+                      name={walkthrough.email_sent ? "mail-outline" : "mail-unread-outline"}
+                      size={17}
+                      color={walkthrough.email_sent ? "#86EFAC" : "#94A3B8"}
+                    />
+                    <Text style={styles.exportStatusText}>
+                      {walkthrough.email_sent
+                        ? `Emailed${walkthrough.recipient_email ? ` to ${walkthrough.recipient_email}` : ""}`
+                        : "Not emailed"}
+                    </Text>
+                  </View>
+                </View>
+
                 <View style={styles.statGrid}>
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel="View all inventory parts"
                     onPress={() => setSelectedLocation("__ALL__")}
-                    style={({ pressed }) => [styles.statCard, pressed && styles.statCardPressed]}
+                    style={({ pressed }) => [styles.statCard, wideReport && styles.statWide, pressed && styles.statCardPressed]}
                   >
                     <View style={styles.statCardTop}>
                       <Ionicons name="cube-outline" size={21} color="#93C5FD" />
@@ -552,7 +588,7 @@ export default function WalkthroughDetailScreen() {
                     accessibilityRole="button"
                     accessibilityLabel="View walkthrough photos"
                     onPress={() => setSelectedMetricView("photos")}
-                    style={({ pressed }) => [styles.statCard, pressed && styles.statCardPressed]}
+                    style={({ pressed }) => [styles.statCard, wideReport && styles.statWide, pressed && styles.statCardPressed]}
                   >
                     <View style={styles.statCardTop}>
                       <Ionicons name="images-outline" size={21} color="#93C5FD" />
@@ -566,7 +602,7 @@ export default function WalkthroughDetailScreen() {
                     accessibilityRole="button"
                     accessibilityLabel="View inventory areas"
                     onPress={() => setSelectedMetricView("areas")}
-                    style={({ pressed }) => [styles.statCard, pressed && styles.statCardPressed]}
+                    style={({ pressed }) => [styles.statCard, wideReport && styles.statWide, pressed && styles.statCardPressed]}
                   >
                     <View style={styles.statCardTop}>
                       <Ionicons name="location-outline" size={21} color="#93C5FD" />
@@ -580,7 +616,7 @@ export default function WalkthroughDetailScreen() {
                     accessibilityRole="button"
                     accessibilityLabel="View vendors"
                     onPress={() => setSelectedMetricView("vendors")}
-                    style={({ pressed }) => [styles.statCard, pressed && styles.statCardPressed]}
+                    style={({ pressed }) => [styles.statCard, wideReport && styles.statWide, pressed && styles.statCardPressed]}
                   >
                     <View style={styles.statCardTop}>
                       <Ionicons name="business-outline" size={21} color="#93C5FD" />
@@ -640,40 +676,6 @@ export default function WalkthroughDetailScreen() {
                   </Pressable>
                 )}
 
-                <Text style={styles.sectionTitle}>Export</Text>
-                <View style={styles.exportCard}>
-                  <View style={styles.exportStatusRow}>
-                    <Ionicons
-                      name={walkthrough.email_sent ? "mail-outline" : "mail-unread-outline"}
-                      size={17}
-                      color={walkthrough.email_sent ? "#86EFAC" : "#94A3B8"}
-                    />
-                    <Text style={styles.exportStatusText}>
-                      {walkthrough.email_sent
-                        ? `Emailed${walkthrough.recipient_email ? ` to ${walkthrough.recipient_email}` : ""}`
-                        : "Not emailed"}
-                    </Text>
-                  </View>
-                  <Pressable
-                    accessibilityRole="button"
-                    disabled={isSharing || !walkthrough.download_url}
-                    onPress={downloadAndShareWorkbook}
-                    style={({ pressed }) => [
-                      styles.shareButton,
-                      pressed && styles.buttonPressed,
-                      (isSharing || !walkthrough.download_url) && styles.disabled,
-                    ]}
-                  >
-                    {isSharing ? (
-                      <ActivityIndicator color="#FFFFFF" />
-                    ) : (
-                      <>
-                        <Ionicons name="document-text-outline" size={20} color="#FFFFFF" />
-                        <Text style={styles.shareButtonText}>{Platform.OS === "web" ? "Download Excel" : "Open / Share Excel Report"}</Text>
-                      </>
-                    )}
-                  </Pressable>
-                </View>
               </>
             ) : selectedMetricView === "photos" ? (
               <>
@@ -993,7 +995,7 @@ const styles = createPolishedStyles({
   summaryStats: { color: "#BFDBFE", fontSize: 14, fontWeight: "700", marginTop: 17 },
   emailStatusRow: { flexDirection: "row", alignItems: "center", gap: 7, marginTop: 8 },
   emailStatus: { color: "#94A3B8", fontSize: 12 },
-  shareButton: { minHeight: UI.controlHeight, borderRadius: UI.cardRadius, backgroundColor: "#2D6BF0", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, marginTop: 14 },
+  shareButton: { minHeight: UI.controlHeight, borderRadius: UI.cardRadius, backgroundColor: "#2D6BF0", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
   shareButtonText: { color: "#FFFFFF", fontSize: 15, fontWeight: "800" },
   sectionTitle: { color: "#FFFFFF", fontSize: 18, fontWeight: "800", marginBottom: 10 },
   navigationCard: { minHeight: 76, flexDirection: "row", alignItems: "center", borderRadius: UI.cardRadius, backgroundColor: "#122033", borderWidth: 1, borderColor: "#2B3E56", paddingHorizontal: 14, marginBottom: 18 },
@@ -1049,6 +1051,7 @@ const styles = createPolishedStyles({
   reportCustomer: { color: "#FFFFFF", fontSize: 22, fontWeight: "900" },
   reportMeta: { color: "#94A3B8", fontSize: 12, marginTop: 6, lineHeight: 17 },
   statGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 12 },
+  statWide: { flex: 1, minWidth: 0 },
   statCard: { width: "48%", minHeight: 68, borderRadius: UI.cardRadius, backgroundColor: "#122033", borderWidth: 1, borderColor: "#2B3E56", padding: UI.cardPadding, justifyContent: "space-between" },
   statCardPressed: { opacity: 0.78, transform: [{ scale: 0.985 }] },
   statCardTop: { position: "absolute", top: 12, right: 12, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
@@ -1067,9 +1070,11 @@ const styles = createPolishedStyles({
   emptyMetricTitle: { color: "#D8E2F0", fontSize: 15, fontWeight: "800", marginTop: 10 },
   emptyMetricText: { color: "#8294AA", fontSize: 12, textAlign: "center", lineHeight: 18, marginTop: 5 },
 
-  exportCard: { borderRadius: UI.cardRadius, backgroundColor: "#122033", borderWidth: 1, borderColor: "#2B3E56", padding: UI.cardPadding, marginBottom: 4 },
-  exportStatusRow: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 2 },
-  exportStatusText: { color: "#94A3B8", fontSize: 12, flex: 1 },
+  exportWide: { flexDirection: "row", alignItems: "center", gap: 16 },
+  shareButtonWide: { minWidth: 200, paddingHorizontal: 20 },
+  exportCard: { gap: 8, marginBottom: 16 },
+  exportStatusRow: { flexShrink: 1, flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 2 },
+  exportStatusText: { color: "#AFBED0", fontSize: 12, flexShrink: 1 },
   viewerSafeArea: { flex: 1, backgroundColor: "#02070D" },
   viewerHeader: { flexDirection: "row", alignItems: "center", borderBottomWidth: 1, borderBottomColor: "#26384E", paddingHorizontal: 14 },
   viewerCloseButton: { width: 70, minHeight: 44, alignItems: "center", justifyContent: "center", borderRadius: 12, backgroundColor: "#17283C" },

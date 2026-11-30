@@ -22,6 +22,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ActionSheetIOS,
+  ActivityIndicator,
   type GestureResponderEvent,
 
   Image,
@@ -82,12 +83,13 @@ function createId(prefix: string): string {
 
 export default function WalkthroughPhotoScreen() {
   const goBack = useBackTo('customer');
-  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
+  const { width: windowWidth, height: windowHeight, fontScale } = useWindowDimensions();
   const safeAreaInsets = useSafeAreaInsets();
   const photoViewerImageHeight = Math.max(windowHeight - 120, 320);
 
-  const { customerId, customerName, customerEmail, contactName, teamSessionId, teamArea } =
+  const { customerId, customerName, customerEmail, contactName, teamSessionId, teamArea, resumeCapture } =
     useLocalSearchParams<{
+      resumeCapture?: string;
       customerId?: string;
       customerName?: string;
       customerEmail?: string;
@@ -113,6 +115,22 @@ export default function WalkthroughPhotoScreen() {
     setDraftReady(false);
     restoreGroups(key).then(saved => {
       if (!alive) return;
+      if (resumeCapture) {
+        if (resumeCapture === "items" && !saved?.some(group => group.photos.length || group.scans?.length)) {
+          Alert.alert("Saved items unavailable", "This device has a shortcut to the walkthrough, but its photos and scans could not be found. Check History for a completed report or return to the device where you captured them.", [
+            { text: "Go back", onPress: () => { if (alive) goBack(); } },
+            { text: "Continue with empty capture", onPress: () => {
+              if (!alive) return;
+              if (saved?.length) setGroups(saved);
+              setDraftReady(true);
+            } },
+          ]);
+          return;
+        }
+        if (saved?.length) setGroups(saved);
+        setDraftReady(true);
+        return;
+      }
       if (saved?.length) Alert.alert("Saved walkthrough", "Restore the photos and locations saved on this device?", [
         { text: "Discard draft", style: "destructive", onPress: () => { void writeDraft(key, null).then(() => { if (alive) setDraftReady(true); }).catch(() => Alert.alert("Could not clear draft", "Return to this walkthrough to retry.")); } },
         { text: "Restore draft", onPress: () => { setGroups(saved); setDraftReady(true); } },
@@ -123,7 +141,7 @@ export default function WalkthroughPhotoScreen() {
       Alert.alert("Could not open the draft", "Your saved draft is protected. Go back and reopen this walkthrough to retry.");
     });
     return () => { alive = false; };
-  }, [key]);
+  }, [key, resumeCapture]);
   function indexDraft(saved: LocationGroup[]) {
     if (!session) return Promise.resolve();
     return saveCaptureDraft(session.user.id, {
@@ -809,9 +827,34 @@ export default function WalkthroughPhotoScreen() {
     }
   }
 
+  const [showOptions, setShowOptions] = useState(false);
+  const wideLayout = windowWidth >= 760 && (fontScale ?? 1) <= 1.2;
   const locationSummary = `${groups.length} ${
     groups.length === 1 ? "area" : "areas"
   } · ${photos.length} ${photos.length === 1 ? "photo" : "photos"} · ${scanCount} scans`;
+
+  const captureOptions = (!teamSessionId && !!customerId) || photos.length > 0 ? (
+    <View style={styles.captureOptions}>
+      <Pressable accessibilityRole="button" accessibilityState={{ expanded: showOptions }}
+        onPress={() => setShowOptions(open => !open)} style={styles.optionsToggle}>
+        <Text style={styles.optionsLabel}>Walkthrough options</Text>
+        <Ionicons name={showOptions ? "chevron-up" : "chevron-down"} size={18} color="#BFDBFE" />
+      </Pressable>
+      {showOptions && <View style={styles.optionsBody}>
+        {!teamSessionId && !!customerId && (
+          <Pressable accessibilityRole="button" disabled={isOpeningPicker || isContinuing || !draftReady}
+            onPress={() => void inviteTeammate()} style={styles.inviteButton}>
+            <Text style={styles.optionsLabel}>Invite teammate to this walkthrough</Text>
+          </Pressable>
+        )}
+        {photos.length > 0 && (
+          <PhotoExport resumeScope={key} archiveName={selectedCustomerName + " photos"} photos={() =>
+            groups.flatMap(group => group.photos.map(photo => ({ id: photo.id, uri: photo.uri, name: photo.fileName, area: group.name })))
+          } />
+        )}
+      </View>}
+    </View>
+  ) : null;
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -835,7 +878,7 @@ export default function WalkthroughPhotoScreen() {
             <Text numberOfLines={1} style={styles.customerName}>
               {selectedCustomerName}
             </Text>
-            <Text style={styles.headerSubtitle}>{locationSummary}</Text>
+            <Text style={styles.headerSubtitle}>{draftReady ? locationSummary : "Checking saved photos…"}</Text>
           </View>
         </View>
 
@@ -846,42 +889,39 @@ export default function WalkthroughPhotoScreen() {
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
-          {photos.length > 0 && <PhotoExport resumeScope={key} archiveName={selectedCustomerName + " photos"} photos={() =>
-            groups.flatMap(group => group.photos.map(photo => ({ id: photo.id, uri: photo.uri, name: photo.fileName, area: group.name })))
-          } />}
-          <View style={styles.toolbar}>
-            <View style={styles.toolbarText}>
-              <Text style={styles.toolbarTitle}>Areas</Text>
-              <Text style={styles.toolbarSubtitle}>
-                Group photos by where they were taken.
-              </Text>
+          {!draftReady ? <View accessibilityLiveRegion="polite" style={styles.loadingDraft}>
+            <ActivityIndicator size="large" color="#64B5FF" />
+            <Text style={styles.emptyText}>Opening saved walkthrough…</Text>
+          </View> : <>
+          {groups.length > 0 && (
+            <View style={styles.toolbar}>
+              <View style={styles.toolbarText}>
+                <Text style={styles.toolbarTitle}>Areas</Text>
+                <Text style={styles.toolbarSubtitle}>
+                  Group photos by where they were taken.
+                </Text>
+              </View>
+
+                <Pressable
+                  accessibilityRole="button"
+                  disabled={isOpeningPicker} onPress={openCreateAreaModal}
+                  style={({ pressed }) => [
+                    styles.addAreaButton,
+                    pressed && styles.buttonPressed,
+                  ]}
+                >
+                  <Ionicons name="add" size={19} color="#FFFFFF" />
+                  <Text style={styles.addAreaButtonText}>Add Area</Text>
+                </Pressable>
             </View>
-
-            {groups.length > 0 ? (
-              <Pressable
-                accessibilityRole="button"
-                disabled={isOpeningPicker} onPress={openCreateAreaModal}
-                style={({ pressed }) => [
-                  styles.addAreaButton,
-                  pressed && styles.buttonPressed,
-                ]}
-              >
-                <Ionicons name="add" size={19} color="#FFFFFF" />
-                <Text style={styles.addAreaButtonText}>Add Area</Text>
-              </Pressable>
-            ) : null}
-          </View>
-
-          {!teamSessionId && customerId ? <Pressable accessibilityRole="button" disabled={isOpeningPicker || isContinuing || !draftReady} onPress={() => void inviteTeammate()} style={{backgroundColor:'#183655',padding:14,borderRadius:12,marginBottom:16}}><Text style={{color:'#D6E8FF',fontWeight:'700',textAlign:'center'}}>Invite teammate to this walkthrough</Text></Pressable> : null}
+          )}
+          {groups.length > 0 && captureOptions}
           {teamSessionId ? <Text style={{color:'#9FC4F4',paddingBottom:12}}>Shared walkthrough · Your photos contribute to the combined inventory.</Text> : null}
           {groups.length === 0 ? (
             <View style={styles.emptyState}>
-              <View style={styles.emptyIconWrap}>
-                <Ionicons name="location-outline" size={30} color="#93C5FD" />
-              </View>
-              <Text style={styles.emptyTitle}>No areas yet</Text>
+              <Text style={styles.emptyTitle}>Where are you capturing inventory?</Text>
               <Text style={styles.emptyText}>
-                Create an area, then add the photos taken there.
+                Add an area to keep its photos and scans together, or start without one.
               </Text>
               <Pressable
                 accessibilityRole="button"
@@ -892,7 +932,7 @@ export default function WalkthroughPhotoScreen() {
                 ]}
               >
                 <Ionicons name="add-circle-outline" size={21} color="#FFFFFF" />
-                <Text style={styles.addFirstAreaButtonText}>Add First Area</Text>
+                <Text style={styles.addFirstAreaButtonText}>Add an area</Text>
               </Pressable>
 
               <Pressable
@@ -906,7 +946,7 @@ export default function WalkthroughPhotoScreen() {
               >
                 <Ionicons name="remove-circle-outline" size={20} color="#BFDBFE" />
                 <Text style={styles.unassignedAreaButtonText}>
-                  Continue Without Area
+                  Start without an area
                 </Text>
               </Pressable>
             </View>
@@ -1005,47 +1045,50 @@ export default function WalkthroughPhotoScreen() {
                     </Text>
                   )}
 
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={`Take a photo for ${group.name}`}
-                    disabled={!draftReady || isContinuing || isOpeningPicker || scanningArea !== null}
-                    onPress={() => void takePhoto(group.id)}
-                    style={({ pressed }) => [
-                      styles.photoActionButton,
-                      styles.takePhotoButton,
-                      pressed && styles.buttonPressed,
-                      isOpeningPicker && styles.disabledButton,
-                    ]}
-                  >
-                    <Ionicons name="camera-outline" size={20} color="#FFFFFF" />
-                    <Text style={styles.takePhotoButtonText}>Take Photo</Text>
-                  </Pressable>
-                  <View style={styles.photoActionRow}>
+                  <View style={wideLayout && styles.widePhotoActions}>
                     <Pressable
                       accessibilityRole="button"
-                      accessibilityLabel={`Choose photos for ${group.name}`}
+                      accessibilityLabel={`Take a photo for ${group.name}`}
                       disabled={!draftReady || isContinuing || isOpeningPicker || scanningArea !== null}
-                      onPress={() => void choosePhotos(group.id)}
+                      onPress={() => void takePhoto(group.id)}
                       style={({ pressed }) => [
                         styles.photoActionButton,
-                        styles.choosePhotosButton,
+                        styles.takePhotoButton,
+                        wideLayout && styles.wideCamera,
                         pressed && styles.buttonPressed,
                         isOpeningPicker && styles.disabledButton,
                       ]}
                     >
-                      <Ionicons name="images-outline" size={20} color="#93C5FD" />
-                      <Text style={styles.choosePhotosButtonText}>Choose Photos</Text>
+                      <Ionicons name="camera-outline" size={20} color="#FFFFFF" />
+                      <Text style={styles.takePhotoButtonText}>Take Photo</Text>
                     </Pressable>
-                    <Pressable
-                      accessibilityRole="button" accessibilityLabel={`Import ZIP for ${group.name}`}
-                      disabled={!draftReady || isContinuing || isOpeningPicker || scanningArea !== null}
-                      onPress={() => void chooseZip(group.id)}
-                      style={({ pressed }) => [styles.photoActionButton, styles.choosePhotosButton,
-                        pressed && styles.buttonPressed,
-                        isOpeningPicker && styles.disabledButton]}>
-                      <Ionicons name="folder-open-outline" size={19} color="#93C5FD" />
-                      <Text style={styles.choosePhotosButtonText}>Import ZIP</Text>
-                    </Pressable>
+                    <View style={[styles.photoActionRow, wideLayout && styles.wideImportRow]}>
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={`Choose photos for ${group.name}`}
+                        disabled={!draftReady || isContinuing || isOpeningPicker || scanningArea !== null}
+                        onPress={() => void choosePhotos(group.id)}
+                        style={({ pressed }) => [
+                          styles.photoActionButton,
+                          styles.choosePhotosButton,
+                          pressed && styles.buttonPressed,
+                          isOpeningPicker && styles.disabledButton,
+                        ]}
+                      >
+                        <Ionicons name="images-outline" size={20} color="#93C5FD" />
+                        <Text style={styles.choosePhotosButtonText}>Choose Photos</Text>
+                      </Pressable>
+                      <Pressable
+                        accessibilityRole="button" accessibilityLabel={`Import ZIP for ${group.name}`}
+                        disabled={!draftReady || isContinuing || isOpeningPicker || scanningArea !== null}
+                        onPress={() => void chooseZip(group.id)}
+                        style={({ pressed }) => [styles.photoActionButton, styles.choosePhotosButton,
+                          pressed && styles.buttonPressed,
+                          isOpeningPicker && styles.disabledButton]}>
+                        <Ionicons name="folder-open-outline" size={19} color="#93C5FD" />
+                        <Text style={styles.choosePhotosButtonText}>Import ZIP</Text>
+                      </Pressable>
+                    </View>
                   </View>
                   <BarcodeScanner key={`${group.id}-${scannerEpoch}`} continuous allowLabelPhoto existing={group.scans || []} otherScans={groups.filter(other => other.id !== group.id).flatMap(other => other.scans || [])}
                     blocked={!draftReady || isContinuing || isOpeningPicker || (scanningArea !== null && scanningArea !== group.id)}
@@ -1057,16 +1100,7 @@ export default function WalkthroughPhotoScreen() {
             </View>
           )}
 
-          <View style={styles.summaryCard}>
-            <View style={styles.summaryIconWrap}>
-              <Ionicons name="sparkles-outline" size={20} color="#7CE3B8" />
-            </View>
-            <View style={styles.summaryTextWrap}>
-              <Text style={styles.summaryMain}>
-                {photos.length} photos · {scanCount} scans across {groups.length} {groups.length === 1 ? "area" : "areas"}
-              </Text>
-            </View>
-          </View>
+          {groups.length === 0 && captureOptions}
           {isOpeningPicker && (
             <View accessibilityLiveRegion="polite" style={{ padding: 16, gap: 12 }}>
               <Text style={{ color: '#FFFFFF', fontWeight: '700' }}>
@@ -1078,9 +1112,10 @@ export default function WalkthroughPhotoScreen() {
               </Pressable>}
             </View>
           )}
+          </>}
         </ScrollView>
 
-        <View style={styles.footer}>
+        {draftReady && (photos.length > 0 || scanCount > 0 || !!importMessage || saveStatus === "error" || connection === "offline") && <View style={styles.footer}>
           <Text accessibilityLiveRegion="polite" style={{ color: saveStatus === 'error' ? '#FCA5A5' : '#A9C9EF', fontSize: 12, textAlign: 'center', marginBottom: 8 }}>
             {importMessage ? importMessage + '\n' : ''}
             {saveStatus === 'saving' ? (isOpeningPicker && importMessage ? '' : 'Saving photos on this device…') : saveStatus === 'error' ? 'Device save failed · keep the app open' : `${photos.length} photos · ${scanCount} scans saved on this device`}
@@ -1103,10 +1138,10 @@ export default function WalkthroughPhotoScreen() {
                 (photos.length === 0 && scanCount === 0) && styles.continueButtonTextDisabled,
               ]}
             >
-              {isContinuing ? "Opening review…" : photos.length === 0 && scanCount === 0 ? "Add Photos or Scan a Barcode" : `Continue · ${photos.length} photos · ${scanCount} scans`}
+              {isContinuing ? "Opening review…" : photos.length === 0 && scanCount === 0 ? "Add Photos or Scan a Barcode" : `Review capture · ${photos.length} photos · ${scanCount} scans`}
             </Text>
           </Pressable>
-        </View>
+        </View>}
 
         <Modal
           visible={areaModal.visible}
@@ -1403,6 +1438,7 @@ const styles = createPolishedStyles({
     fontSize: 13,
     fontWeight: "800",
   },
+  loadingDraft: { padding: 28, alignItems: "center", gap: 12 },
   emptyState: {
     minHeight: 200,
     alignItems: "center",
@@ -1410,14 +1446,6 @@ const styles = createPolishedStyles({
     borderRadius: 22,
     backgroundColor: "#0D1A2B",
     padding: 20,
-  },
-  emptyIconWrap: {
-    width: 66,
-    height: 66,
-    borderRadius: 20,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "#132941",
   },
   emptyTitle: {
     color: "#FFFFFF",
@@ -1466,6 +1494,14 @@ const styles = createPolishedStyles({
     fontSize: 15,
     fontWeight: "800",
   },
+  captureOptions: { marginVertical: 8, borderTopWidth: 1, borderTopColor: "#2B3E56" },
+  optionsToggle: { minHeight: 48, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 4 },
+  optionsLabel: { color: "#BFDBFE", fontWeight: "600", fontSize: 15 },
+  optionsBody: { paddingVertical: 8, gap: 8 },
+  inviteButton: { backgroundColor: "#183655", borderRadius: 12, minHeight: 46, padding: 12, justifyContent: "center", alignItems: "center" },
+  widePhotoActions: { flexDirection: "row", gap: 10, alignItems: "stretch" },
+  wideCamera: { flex: 1, minWidth: 0 },
+  wideImportRow: { flex: 2, marginTop: 0 },
   areaList: {
     gap: 14,
   },
@@ -1605,31 +1641,6 @@ const styles = createPolishedStyles({
     textAlign: "center",
     color: "#BFDBFE",
     fontSize: 13,
-    fontWeight: "800",
-  },
-  summaryCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    borderRadius: UI.cardRadius,
-    backgroundColor: "#0F2824",
-    padding: UI.cardPadding,
-    marginTop: 18,
-  },
-  summaryIconWrap: {
-    width: 44,
-    height: 44,
-    borderRadius: 13,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "#153A32",
-    marginRight: 12,
-  },
-  summaryTextWrap: {
-    flex: 1,
-  },
-  summaryMain: {
-    color: "#DDF9EE",
-    fontSize: 14,
     fontWeight: "800",
   },
   footer: {
