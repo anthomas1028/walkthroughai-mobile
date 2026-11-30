@@ -107,6 +107,7 @@ export default function ArchivedHistoryScreen() {
       try {
         const searchParameters = new URLSearchParams({
           include_archived: "true",
+          archived_only: "true",
         });
 
         if (searchText.trim()) {

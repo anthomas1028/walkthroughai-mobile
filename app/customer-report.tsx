@@ -15,9 +15,9 @@ import { downloadInBrowser } from "../lib/download";
 import { Alert } from "../lib/alerts";
 import { Ionicons } from "@expo/vector-icons";
 import * as FileSystem from "expo-file-system/legacy";
-import { router, useLocalSearchParams } from "expo-router";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import * as Sharing from "expo-sharing";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import {
   ActivityIndicator,
 
@@ -262,6 +262,7 @@ export default function CustomerReportScreen() {
   const lastPhotoViewerTapTime = useRef(0);
   const photoViewerIsZoomed = useRef(false);
 
+  const latestRequest = useRef(0);
   const loadReport = useCallback(
     async (showLoading: boolean = true) => {
       if (!customerId) {
@@ -274,6 +275,7 @@ export default function CustomerReportScreen() {
         return;
       }
 
+      const request = ++latestRequest.current;
       if (showLoading) {
         setIsLoading(true);
       }
@@ -299,6 +301,7 @@ export default function CustomerReportScreen() {
           throw new Error("The server returned an unreadable report.");
         }
 
+        if (request !== latestRequest.current) return;
         if (!response.ok || !data.success || !data.report) {
           throw new Error(
             data.error || data.details || "The report could not be loaded."
@@ -306,6 +309,11 @@ export default function CustomerReportScreen() {
         }
 
         setReport(data.report);
+        if (isUniquePartsReport) {
+          setAvailableInventoryVendors(data.report.available_vendors || []);
+          setAvailableInventoryAreas(data.report.available_areas || []);
+        }
+
 
         try {
           const customerResponse = await apiFetch(
@@ -315,25 +323,17 @@ export default function CustomerReportScreen() {
           if (customerResponse.ok) {
             const customerData = await customerResponse.json();
 
-            if (customerData?.success && customerData?.customer) {
+            if (request === latestRequest.current && customerData?.success && customerData?.customer) {
               setCustomerLogoUrl(customerData.customer.logo_url || "");
             }
           }
         } catch {
-          setCustomerLogoUrl("");
+          if (request === latestRequest.current) setCustomerLogoUrl("");
         }
 
-        if (isUniquePartsReport) {
-          setAvailableInventoryVendors((current) =>
-            Array.from(new Set([...current, ...(data.report?.available_vendors || [])]))
-              .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }))
-          );
-          setAvailableInventoryAreas((current) =>
-            Array.from(new Set([...current, ...(data.report?.available_areas || [])]))
-              .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }))
-          );
-        }
       } catch (error) {
+        if (request !== latestRequest.current) return;
+        setReport(null);
         Alert.alert(
           "Unable to load report",
           error instanceof Error
@@ -341,8 +341,10 @@ export default function CustomerReportScreen() {
             : "The report could not be loaded."
         );
       } finally {
-        setIsLoading(false);
-        setIsRefreshing(false);
+        if (request === latestRequest.current) {
+          setIsLoading(false);
+          setIsRefreshing(false);
+        }
       }
     }, [
       appliedSearch,
@@ -357,9 +359,10 @@ export default function CustomerReportScreen() {
     ]
   );
 
-  useEffect(() => {
-    loadReport();
-  }, [loadReport]);
+  useFocusEffect(useCallback(() => {
+    void loadReport();
+    return () => { latestRequest.current++; };
+  }, [loadReport]));
 
   function openWalkthrough(record: ReportRecord) {
     const walkthroughId = record.id || record.walkthrough_id;

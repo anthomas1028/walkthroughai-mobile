@@ -135,7 +135,7 @@ export default function HistoryScreen() {
 
       try {
         const response = await apiFetch(
-          `${API_BASE_URL}/api/customers/${customerId}/walkthroughs?include_archived=${showArchived ? "true" : "false"}`
+          `${API_BASE_URL}/api/customers/${customerId}/walkthroughs?${showArchived ? "include_archived=true&archived_only=true" : "include_archived=false"}`
         );
 
         const responseText = await response.text();
@@ -253,8 +253,8 @@ export default function HistoryScreen() {
     Alert.alert(
       `${action} walkthrough?`,
       walkthrough.is_archived
-        ? `Walkthrough #${walkthrough.id} will return to the active history list.`
-        : `Walkthrough #${walkthrough.id} will be hidden from the active history list but will not be deleted.`,
+        ? `Walkthrough #${walkthrough.id} and its inventory, photos, and reports will return to the customer screen.`
+        : `Walkthrough #${walkthrough.id} and its inventory, photos, and reports will move to Archived history. You can restore it there.`,
       [
         {
           text: "Cancel",
@@ -414,7 +414,7 @@ export default function HistoryScreen() {
 
     Alert.alert(
       "Archive all active walkthroughs?",
-      `${activeCount} ${activeCount === 1 ? "walkthrough" : "walkthroughs"} will move to Archived. Nothing will be deleted.`,
+      `${activeCount} ${activeCount === 1 ? "walkthrough" : "walkthroughs"} will move to Archived history with all associated inventory, photos, and reports.`,
       [
         { text: "Cancel", style: "cancel" },
         {

@@ -5,7 +5,7 @@ import { UI } from "../constants/design";
 import { Ionicons } from "@expo/vector-icons";
 import { Alert } from "../lib/alerts";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import {
   ActivityIndicator,
 
@@ -91,7 +91,6 @@ export default function CustomerDashboardScreen() {
   const goBack = useBackTo('home');
   const { width, fontScale } = useWindowDimensions();
   const wideLayout = width >= 760 && fontScale <= 1.2;
-  const wideStat = width < 360 || fontScale > 1.2;
   const params = useLocalSearchParams<{
     customerId?: string;
     customerName?: string;
@@ -109,10 +108,13 @@ export default function CustomerDashboardScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
+  const latestRequest = useRef(0);
+
   const load = useCallback(
     async (show = true) => {
       if (!customerId) return;
 
+      const request = ++latestRequest.current;
       if (show) setLoading(true);
 
       try {
@@ -123,6 +125,8 @@ export default function CustomerDashboardScreen() {
 
         const dashboardData = await dashboardResponse.json();
         const customerData: CustomerResponse = await customerResponse.json();
+
+        if (request !== latestRequest.current) return;
 
         if (!dashboardResponse.ok || !dashboardData.success) {
           throw new Error(
@@ -144,13 +148,17 @@ export default function CustomerDashboardScreen() {
           },
         });
       } catch (error) {
+        if (request !== latestRequest.current) return;
+        setDashboard(null);
         Alert.alert(
           "Unable to load dashboard",
           error instanceof Error ? error.message : "Dashboard unavailable"
         );
       } finally {
-        setLoading(false);
-        setRefreshing(false);
+        if (request === latestRequest.current) {
+          setLoading(false);
+          setRefreshing(false);
+        }
       }
     },
     [customerId]
@@ -158,7 +166,8 @@ export default function CustomerDashboardScreen() {
 
   useFocusEffect(
     useCallback(() => {
-      load();
+      void load();
+      return () => { latestRequest.current++; };
     }, [load])
   );
 
@@ -327,10 +336,15 @@ export default function CustomerDashboardScreen() {
                   ) : null}
                 </View> : null}
 
-                {dashboard.total_walkthroughs === 0 ? (
+                {isReadOnly && dashboard.archived_walkthroughs > 0 ? (
+                  <Pressable accessibilityRole="button" onPress={() => openReport("archived")} style={s.last}>
+                    <Text style={s.hint}>View archived history ›</Text>
+                  </Pressable>
+                ) : null}
+                {active === 0 ? (
                   <View style={s.last}>
-                    <Text style={s.lastText}>No saved walkthroughs yet</Text>
-                    <Text style={s.muted}>{isReadOnly ? "Completed walkthroughs will appear here." : "Finish the first walkthrough to see its inventory, photos and sourcing report here."}</Text>
+                    <Text style={s.lastText}>No active walkthroughs</Text>
+                    <Text style={s.muted}>{isReadOnly ? "Active walkthroughs will appear here." : "Start a walkthrough or restore one from History."}</Text>
                   </View>
                 ) : (<>
                   {dashboard.last_walkthrough_at && (
@@ -348,7 +362,7 @@ export default function CustomerDashboardScreen() {
                   <View style={s.stats}>
                     {[
                       [
-                        dashboard.total_walkthroughs,
+                        active,
                         "Walkthroughs",
                         "walkthroughs",
                       ],
@@ -356,12 +370,6 @@ export default function CustomerDashboardScreen() {
                         dashboard.total_inventory_items,
                         "Unique parts",
                         "inventory",
-                      ],
-                      [active, "Active", "active"],
-                      [
-                        dashboard.archived_walkthroughs,
-                        "Archived",
-                        "archived",
                       ],
                       [dashboard.total_photos, "Photos", "photos"],
                       [
@@ -375,7 +383,7 @@ export default function CustomerDashboardScreen() {
                         accessibilityLabel={`${number} ${label}. Open report.`}
                         key={String(label)}
                         onPress={() => openReport(String(report))}
-                        style={[s.stat, wideStat && s.statWide, wideLayout && s.statTablet]}
+                        style={[s.stat, wideLayout && s.statTablet]}
                       >
                         <View style={s.statPanel}>
                           <Text style={s.statNum}>{String(number)}</Text>
@@ -493,7 +501,7 @@ export default function CustomerDashboardScreen() {
                 </>)}
               </>
             }
-            ListEmptyComponent={dashboard.total_walkthroughs > 0 ? (
+            ListEmptyComponent={active > 0 ? (
               <Text style={s.empty}>
                 No active walkthroughs are available.
               </Text>
@@ -637,12 +645,11 @@ const s = createPolishedStyles({
     marginHorizontal: -5,
   },
   stat: {
-    width: "33.333%",
+    width: "50%",
     paddingHorizontal: 5,
     marginBottom: 10,
   },
-  statTablet: { width: "16.6666%" },
-  statWide: { width: "50%" },
+  statTablet: { width: "25%" },
   statPanel: {
     flex: 1,
     minHeight: 74,
