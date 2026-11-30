@@ -1,5 +1,5 @@
 export type PartPhoto = { name: string; item_id: number; uri?: string };
-export type FastenalMatch = { sku: string; label: 'Exact Match' | 'Suggested Equivalent' | 'Published cross-reference' | 'Saved cross-reference'; url: string };
+export type FastenalMatch = { sku: string; label: 'Exact Match' | 'Suggested Equivalent' | 'Published cross-reference' | 'Saved cross-reference' | 'Verified cross-reference' | 'Workspace verified' | 'Needs review' | 'Suggested equivalent' | 'Unresolved'; url?: string; reason?: string; specification?: string; supplier_url?: string|null; source_url?: string|null; alternatives?: {sku:string;url:string}[] };
 export type SourcingPart = {
   fastenal_match?: FastenalMatch | null;
   item_ids: number[];

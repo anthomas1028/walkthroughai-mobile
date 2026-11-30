@@ -1,4 +1,5 @@
 import { PartPhotoStrip } from '../components/PartPhotoStrip';
+import { CrossReferenceReview } from '../components/CrossReferenceReview';
 import { FastenalPart } from '../components/FastenalPart';
 import { savedParts, type PartPhoto, type SourcingPart } from '../lib/part-photos';
 import { SourcingItemEditor } from '../components/SourcingItemEditor';
@@ -42,6 +43,7 @@ import { API_BASE_URL, apiFetch } from "../lib/api";
 
 type WalkthroughItem = {
   part?: SourcingPart;
+  fastenal_match?: SourcingPart["fastenal_match"];
   scanned_barcodes?: BarcodeScan[];
   barcode_evidence?: BarcodeEvidence | null;
   retake_evidence?: { photo: string; photo_url?: string | null }[];
@@ -897,6 +899,8 @@ export default function WalkthroughDetailScreen() {
                 selectedItem.part ? selectedItem.part.item_ids.includes(row.id) : row.id === selectedItem.id
               ).map(row => <View key={row.id}>
                 {(selectedItem.part?.item_ids.length || 0) > 1 && <Text style={styles.partMeta}>{row.photo}</Text>}
+                <CrossReferenceReview item={row} match={row.fastenal_match}
+                  onSaved={() => { setSelectedItem(null); void loadWalkthrough(false); }} />
                 <SourcingItemEditor item={row} onSaved={() => { setSelectedItem(null); void loadWalkthrough(false); }} />
               </View>)}
               <SourcingSummary record={selectedItem.sourcing_recommendation} />
