@@ -1,3 +1,4 @@
+import { PhotoReviewQueue, reviewReasons } from '../components/PhotoReviewQueue';
 import { PartPhotoStrip } from '../components/PartPhotoStrip';
 import { ReportCatalogLookup } from '../components/ReportCatalogLookup';
 import { ReferenceOverview, WalkthroughReferences } from '../components/WalkthroughReferences';
@@ -153,10 +154,6 @@ function displayPartNumber(item: WalkthroughItem): string {
   );
 }
 
-function incompleteItem(item: WalkthroughItem): boolean {
-  return !item.description?.trim() || /^inventory item$/i.test(item.description.trim()) || !displayPartNumber(item).trim();
-}
-
 function itemPhotos(item: WalkthroughItem): PartPhoto[] {
   if (item.part) return item.part.photos;
   const sources: PartPhoto[] = [];
@@ -216,6 +213,7 @@ export default function WalkthroughDetailScreen() {
   const [itemGallery, setItemGallery] = useState<{title: string; photos: PhotoViewer[]} | null>(null);
   const inventory = useMemo(() => savedParts(walkthrough?.items || [], walkthrough?.sourcing_parts), [walkthrough]);
 
+  const reviewItems = useMemo(() => inventory.filter(item => reviewReasons(item).length > 0), [inventory]);
   const counts = useMemo(() => referenceCounts(inventory), [inventory]);
   useEffect(() => {
     setSelectedMetricView(params.section === "cross-references" ? "cross-references" : null);
@@ -294,13 +292,13 @@ export default function WalkthroughDetailScreen() {
   useEffect(() => setVisibleCount(40), [selectedLocation, selectedVendor]);
   const visibleItems = useMemo(() => {
     if (!walkthrough) return [];
-    if (selectedLocation === "__INCOMPLETE__") return inventory.filter(incompleteItem);
+    if (selectedLocation === "__INCOMPLETE__") return reviewItems;
     if (selectedLocation === "__ALL__") return inventory;
     if (!selectedLocation) return [];
     return inventory.filter(
       (item) => (item.location?.trim() || "Unassigned") === selectedLocation
     );
-  }, [selectedLocation, walkthrough, inventory]);
+  }, [selectedLocation, walkthrough, inventory, reviewItems]);
 
   const [photoInventory, setPhotoInventory] = useState<{ id: number; photos: SavedOriginal[] } | null>(null);
   const [photoListError, setPhotoListError] = useState("");
@@ -450,7 +448,7 @@ export default function WalkthroughDetailScreen() {
   const screenTitle = showingParts
     ? selectedLocation === "__ALL__"
       ? "All Inventory"
-      : selectedLocation === "__INCOMPLETE__" ? "Incomplete rows" : selectedLocation
+      : selectedLocation === "__INCOMPLETE__" ? "Flagged lines" : selectedLocation
     : showingVendorItems
       ? selectedVendor || "Vendor"
       : selectedMetricView === "photos"
@@ -679,11 +677,11 @@ export default function WalkthroughDetailScreen() {
                   <Ionicons name="chevron-forward" size={22} color="#93C5FD" />
                 </Pressable>
 
-                {inventory.some(incompleteItem) && (
+                {reviewItems.length > 0 && (
                   <Pressable accessibilityRole="button" style={styles.navigationCard} onPress={() => setSelectedLocation("__INCOMPLETE__")}>
                     <View style={styles.navigationText}>
-                      <Text style={styles.navigationTitle}>Review incomplete rows ({inventory.filter(incompleteItem).length})</Text>
-                      <Text style={styles.navigationMeta}>Missing a description or part number. Open a row to check its source.</Text>
+                      <Text style={styles.navigationTitle}>Review flagged lines ({reviewItems.length})</Text>
+                      <Text style={styles.navigationMeta}>Check missing fields and possible duplicates by source photo.</Text>
                     </View>
                     <Ionicons name="chevron-forward" size={22} color="#93C5FD" />
                   </Pressable>
@@ -818,6 +816,8 @@ export default function WalkthroughDetailScreen() {
                   </View>
                 )}
               </>
+            ) : selectedLocation === "__INCOMPLETE__" ? (
+              <PhotoReviewQueue items={reviewItems} inventory={inventory} originals={walkthrough.items} photosFor={itemPhotos} open={setSelectedItem} />
             ) : (
               <>
                 <View style={styles.partsSummary}>
@@ -826,7 +826,7 @@ export default function WalkthroughDetailScreen() {
                       ? selectedVendor
                       : selectedLocation === "__ALL__"
                         ? "All Inventory"
-                        : selectedLocation === "__INCOMPLETE__" ? "Incomplete rows" : selectedLocation}
+                        : selectedLocation}
                   </Text>
                   <Text style={styles.partsSummaryMeta}>
                     {plural(
