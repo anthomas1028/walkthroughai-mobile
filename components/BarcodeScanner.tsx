@@ -1,71 +1,886 @@
-import { CameraView, useCameraPermissions, type BarcodeScanningResult } from 'expo-camera';
-import { useEffect, useRef, useState } from 'react';
-import * as Haptics from 'expo-haptics';
-import { AppState, Image, Linking, Pressable, Text, View } from 'react-native';
-import { SCAN_TYPES, displayBarcode, scannedBarcode, scanKey, type BarcodeScan } from '../lib/barcode-scans';
+import {
+  CameraView,
+  useCameraPermissions,
+  type BarcodeScanningResult,
+} from "expo-camera";
+import { useEffect, useRef, useState } from "react";
+import * as Haptics from "expo-haptics";
+import {
+  AppState,
+  Image,
+  KeyboardAvoidingView,
+  Linking,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  useWindowDimensions,
+  View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { palette } from "../constants/workspace";
+import {
+  SCAN_TYPES,
+  displayBarcode,
+  scannedBarcode,
+  scanKey,
+  type BarcodeScan,
+} from "../lib/barcode-scans";
 
-const button = { minHeight: 44, paddingHorizontal: 12, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: '#23476A', borderRadius: 10 };
 export type ScanLabelPhoto = { uri: string; width: number; height: number };
-export function BarcodeScanner({ continuous = false, allowLabelPhoto = false, existing, otherScans, blocked, onAttach, onBusy, title = 'Scan for this item', attachLabel = 'Attach code to this item', contextText = 'Works offline. Aim at one barcode. Scanned values stay separate from part numbers.' }: {
-  existing: BarcodeScan[]; otherScans: BarcodeScan[]; blocked: boolean;
-  onAttach: (scan: BarcodeScan, photo?: ScanLabelPhoto) => Promise<void>; onBusy: (value: boolean) => void;
-  title?: string; attachLabel?: string; contextText?: string; continuous?: boolean; allowLabelPhoto?: boolean;
-}) {
-  const [lastSaved, setLastSaved] = useState<BarcodeScan | null>(null);
+type Props = {
+  existing: BarcodeScan[];
+  otherScans: BarcodeScan[];
+  blocked: boolean;
+  onAttach: (scan: BarcodeScan, photo?: ScanLabelPhoto) => Promise<void>;
+  onBusy: (value: boolean) => void;
+  title?: string;
+  attachLabel?: string;
+  contextText?: string;
+  continuous?: boolean;
+  allowLabelPhoto?: boolean;
+};
+const settings = { barcodeTypes: [...SCAN_TYPES] };
+const format: Record<string, string> = {
+  ean13: "EAN-13",
+  ean8: "EAN-8",
+  upc_a: "UPC-A",
+  upc_e: "UPC-E",
+  code128: "Code 128",
+  code39: "Code 39",
+  code93: "Code 93",
+  datamatrix: "Data Matrix",
+  itf14: "ITF-14",
+  codabar: "Codabar",
+};
+const sameCode = (a: BarcodeScan, b: BarcodeScan) =>
+  a.value === b.value || scanKey(a) === scanKey(b);
+const feedback = (warning: boolean) => {
+  void Haptics.notificationAsync(
+    warning
+      ? Haptics.NotificationFeedbackType.Warning
+      : Haptics.NotificationFeedbackType.Success,
+  ).catch(() => {});
+};
+
+export function BarcodeScanner({
+  continuous = false,
+  allowLabelPhoto = false,
+  existing,
+  otherScans,
+  blocked,
+  onAttach,
+  onBusy,
+  title = "Scan for this item",
+  attachLabel = "Attach code to this item",
+  contextText = "Scanned codes stay separate from part numbers.",
+}: Props) {
   const camera = useRef<CameraView | null>(null);
-  const [quantity, setQuantity] = useState(1), [savedCount, setSavedCount] = useState(0);
-  const [labelPhoto, setLabelPhoto] = useState<ScanLabelPhoto | undefined>();
-  const [takingPhoto, setTakingPhoto] = useState(false);
-  const photoLock = useRef(false);
   const [permission, requestPermission] = useCameraPermissions();
-  const [open, setOpen] = useState(false), [foreground, setForeground] = useState(AppState.currentState === 'active');
-  const [scan, setScan] = useState<BarcodeScan | null>(null), [torch, setTorch] = useState(false);
-  const [error, setError] = useState(''), [cameraError, setCameraError] = useState(false), [saving, setSaving] = useState(false);
-  const locked = useRef(false), attaching = useRef(false), busyCallback = useRef(onBusy);
-  busyCallback.current = onBusy;
+  const { height, width } = useWindowDimensions();
+  const [open, setOpen] = useState(false);
+  const [lifecycle, setLifecycle] = useState({
+    foreground: AppState.currentState === "active",
+  });
+  const { foreground } = lifecycle;
+  const [scan, setScan] = useState<BarcodeScan | null>(null);
+  const [count, setCount] = useState("1");
+  const [photo, setPhoto] = useState<ScanLabelPhoto | undefined>();
+  const [photographing, setPhotographing] = useState(false);
+  const [torch, setTorch] = useState(false);
+  const [cameraError, setCameraError] = useState(false);
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [taking, setTaking] = useState(false);
+  const [discard, setDiscard] = useState(false);
+  const [quick, setQuick] = useState(false);
+  const [last, setLast] = useState<BarcodeScan | null>(null);
+  const [savedCount, setSavedCount] = useState(0);
+  const [skipped, setSkipped] = useState("");
+  // Synchronous locks cover repeated camera events and double taps before React renders.
+  const active = useRef(false),
+    pending = useRef(false),
+    writing = useRef(false),
+    shooting = useRef(false);
+  const generation = useRef(0),
+    visible = useRef(AppState.currentState === "active");
+  const savedHere = useRef<Set<string>>(new Set());
+  const busy = useRef(onBusy);
+  busy.current = onBusy;
+  const scroll = useRef<ScrollView | null>(null);
   useEffect(() => {
-    const listener = AppState.addEventListener('change', value => setForeground(value === 'active'));
-    return () => { listener.remove(); busyCallback.current(false); };
+    const sub = AppState.addEventListener("change", (state) => {
+      visible.current = state === "active";
+      if (!visible.current) generation.current++;
+      // A batched pause/resume must still refresh the camera callback epoch.
+      setLifecycle({ foreground: visible.current });
+    });
+    return () => {
+      sub.remove();
+      generation.current++;
+      if (active.current) busy.current(false);
+      active.current = false;
+    };
   }, []);
-  function close() { if (attaching.current || photoLock.current) return; setOpen(false); setTorch(false); setScan(null); setLabelPhoto(undefined); locked.current = false; onBusy(false); }
-  function read(result: BarcodeScanningResult) {
-    if (locked.current || blocked || !foreground) return;
-    try { const next = scannedBarcode(result.data, result.type); locked.current = true; setScan(next); setQuantity(1); setLabelPhoto(undefined); setError(''); void Haptics.notificationAsync(existing.some(value => scanKey(value) === scanKey(next)) ? Haptics.NotificationFeedbackType.Warning : Haptics.NotificationFeedbackType.Success).catch(() => {}); }
-    catch (issue) { setError(issue instanceof Error ? issue.message : 'Unreadable code. Try a label photo.'); }
+  const quantity = Number(count);
+  const valid = /^[0-9]{1,4}$/.test(count) && quantity >= 1 && quantity <= 9999;
+  const already = !!scan && existing.some((s) => sameCode(s, scan));
+  const elsewhere = !!scan && otherScans.some((s) => sameCode(s, scan));
+  const working = saving || taking;
+  const showCamera = !scan || photographing;
+  const cameraHeight = Math.max(
+    140,
+    Math.min(
+      430,
+      Math.round(
+        height * (last && !photographing && height < 660 ? 0.29 : 0.4),
+      ),
+      Math.round(width * 0.88),
+    ),
+  );
+  const epoch = generation.current;
+
+  function top() {
+    scroll.current?.scrollTo({ y: 0, animated: false });
   }
-  const alreadyAttached = scan && existing.some(value => scanKey(value) === scanKey(scan));
-  const duplicate = scan && otherScans.some(value => value.value === scan.value || scanKey(value) === scanKey(scan));
-  return <View style={{ marginVertical: 12, borderWidth: 1, borderColor: '#315474', borderRadius: 12, padding: 12 }}>
-    {!open ? <Pressable accessibilityRole="button" accessibilityLabel={`Scan barcode: ${title}`} disabled={blocked} style={[button, blocked && { opacity: .45 }]} onPress={() => { setOpen(true); setSavedCount(0); setLastSaved(null); setError(''); setCameraError(false); onBusy(true); }}><Text style={{ color: '#FFFFFF', fontWeight: '700' }}>Scan Barcode</Text></Pressable> : <>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}><Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '700' }}>{title}</Text><Pressable accessibilityRole="button" disabled={saving || takingPhoto} onPress={close} style={button}><Text style={{ color: '#BFDBFE' }}>Close scanner</Text></Pressable></View>
-      <Text style={{ color: '#CBD5E1', fontSize: 12, marginBottom: 10 }}>{contextText}</Text>
-      {continuous && <Text accessibilityLiveRegion="polite" style={{ color: '#86EFAC', marginBottom: 8 }}>{savedCount} saved this session · Save & next keeps the scanner open</Text>}
-      {!permission?.granted ? <View><Text style={{ color: '#CBD5E1', marginBottom: 10 }}>Allow camera access to scan a barcode.</Text><Pressable accessibilityRole="button" style={button} onPress={() => { if (permission?.canAskAgain === false) void Linking.openSettings(); else void requestPermission().catch(() => setError('Camera permission could not be requested. Check device settings.')); }}><Text style={{ color: '#FFFFFF' }}>{permission?.canAskAgain === false ? 'Open camera settings' : 'Allow camera'}</Text></Pressable></View> : (!scan || allowLabelPhoto) && !cameraError && foreground ? <View>
-        <CameraView ref={camera} facing="back" enableTorch={torch} barcodeScannerSettings={{ barcodeTypes: [...SCAN_TYPES] }} onBarcodeScanned={scan ? undefined : read} onMountError={() => { setCameraError(true); setError('The camera could not start. Close the scanner and try again.'); }} style={{ width: '100%', height: 210, borderRadius: 10 }} />
-        <Pressable accessibilityRole="button" accessibilityLabel={torch ? 'Turn scanner light off' : 'Turn scanner light on'} style={[button, { marginTop: 8 }]} onPress={() => setTorch(value => !value)}><Text style={{ color: '#BFDBFE' }}>{torch ? 'Light off' : 'Light on'}</Text></Pressable>
-      </View> : !foreground ? <Text style={{ color: '#CBD5E1' }}>Scanner paused while the app is in the background.</Text> : null}
-      {continuous && lastSaved && <View accessibilityLiveRegion="polite" style={{ backgroundColor: '#12382E', borderRadius: 10, padding: 10, marginTop: 8 }}><Text style={{ color: '#86EFAC', fontWeight: '700' }}>Last saved · Counted {lastSaved.quantity ?? 1}</Text><Text selectable style={{ color: '#FFFFFF', marginTop: 4 }}>{displayBarcode(lastSaved.value)}</Text></View>}
-      {scan && <View><Text selectable style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 16, marginTop: 10 }}>{displayBarcode(scan.value)}</Text><Text style={{ color: '#94A3B8', marginTop: 4 }}>{scan.type} · unclassified</Text>
-        {alreadyAttached ? <Text style={{ color: '#FBBF24', marginVertical: 8 }}>Already scanned here. This code will not be added twice.</Text> : duplicate ? <Text style={{ color: '#FBBF24', marginVertical: 8 }}>This code is attached to another item in this walkthrough. Check whether this is the same product before attaching.</Text> : null}
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 12 }}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Decrease counted quantity" disabled={saving || quantity <= 1} style={[button, { minWidth: 56, minHeight: 56 }]} onPress={() => setQuantity(value => Math.max(1, value - 1))}><Text style={{ color: '#FFFFFF', fontSize: 24 }}>−</Text></Pressable>
-          <Text accessibilityLiveRegion="polite" style={{ color: '#FFFFFF', fontWeight: '700', flex: 1, textAlign: 'center', paddingHorizontal: 8 }}>Counted: {quantity}</Text>
-          <Pressable accessibilityRole="button" accessibilityLabel="Increase counted quantity" disabled={saving || quantity >= 9999} style={[button, { minWidth: 56, minHeight: 56 }]} onPress={() => setQuantity(value => Math.min(9999, value + 1))}><Text style={{ color: '#FFFFFF', fontSize: 24 }}>+</Text></Pressable>
-        </View>
-        {allowLabelPhoto && <View>
-          {labelPhoto && <Image accessibilityLabel="Attached label photo preview" source={{ uri: labelPhoto.uri }} style={{ width: '100%', height: 130, marginTop: 8, borderRadius: 8 }} resizeMode="contain" />}
-          <Pressable accessibilityRole="button" disabled={saving || takingPhoto || !foreground || cameraError} style={[button, { marginTop: 8 }]} onPress={async () => {
-            if (photoLock.current || attaching.current) return;
-            photoLock.current = true; setTakingPhoto(true); setError('');
-            try { const photo = await camera.current?.takePictureAsync({ quality: 1 }); if (!photo?.uri) throw new Error('Camera is not ready. Try again.'); setLabelPhoto({ uri: photo.uri, width: photo.width, height: photo.height }); }
-            catch (issue) { setError(issue instanceof Error ? issue.message : 'Label photo could not be taken. Try again.'); }
-            finally { photoLock.current = false; setTakingPhoto(false); }
-          }}><Text style={{ color: '#BFDBFE' }}>{takingPhoto ? 'Taking label photo…' : labelPhoto ? 'Retake label photo' : 'Add label photo (optional)'}</Text></Pressable>
-        </View>}
-        <Pressable accessibilityRole="button" disabled={saving || takingPhoto || !!alreadyAttached || blocked} style={[button, { marginTop: 10, opacity: saving || alreadyAttached ? .45 : 1 }]} onPress={async () => { if (attaching.current || photoLock.current) return; attaching.current = true; setSaving(true); try { await onAttach({ ...scan, quantity }, labelPhoto); setLastSaved({ ...scan, quantity }); setSavedCount(value => value + 1); setScan(null); setLabelPhoto(undefined); locked.current = false; if (!continuous) { setOpen(false); onBusy(false); } } catch (issue) { setError(issue instanceof Error ? issue.message : 'The scanned value could not be saved. Try again.'); } finally { attaching.current = false; setSaving(false); } }}><Text style={{ color: '#FFFFFF', fontWeight: '700' }}>{saving ? 'Saving scan…' : continuous ? 'Save & next' : attachLabel}</Text></Pressable>
-        <Pressable accessibilityRole="button" disabled={saving || takingPhoto} style={[button, { marginTop: 8 }]} onPress={() => { setLabelPhoto(undefined); setScan(null); setError(''); locked.current = false; }}><Text style={{ color: '#BFDBFE' }}>Scan again</Text></Pressable>
-      </View>}
-      {error ? <Text accessibilityLiveRegion="polite" style={{ color: '#FCA5A5', marginTop: 8 }}>{error}</Text> : null}
-    </>}
-  </View>;
+  function clearPending() {
+    generation.current++;
+    pending.current = false;
+    setScan(null);
+    setCount("1");
+    setPhoto(undefined);
+    setPhotographing(false);
+    setDiscard(false);
+    setError("");
+    setSkipped("");
+    setCameraError(false);
+    top();
+  }
+  function start() {
+    if (active.current || blocked) return;
+    active.current = true;
+    clearPending();
+    savedHere.current.clear();
+    setLast(null);
+    setSavedCount(0);
+    setQuick(false);
+    setTorch(false);
+    setOpen(true);
+    onBusy(true);
+  }
+  function close() {
+    if (writing.current || shooting.current || !active.current) return;
+    active.current = false;
+    clearPending();
+    setOpen(false);
+    setTorch(false);
+    onBusy(false);
+  }
+  function requestClose() {
+    if (writing.current || shooting.current) return;
+    if (discard) {
+      setDiscard(false);
+      return;
+    }
+    if (photographing) {
+      setPhotographing(false);
+      setCameraError(false);
+      setError("");
+      top();
+      return;
+    }
+    if (pending.current && !already) {
+      setDiscard(true);
+      top();
+      return;
+    }
+    close();
+  }
+  async function save(value: BarcodeScan, qty: number, label?: ScanLabelPhoto) {
+    if (
+      !active.current ||
+      writing.current ||
+      shooting.current ||
+      blocked ||
+      !pending.current ||
+      !Number.isInteger(qty) ||
+      qty < 1 ||
+      qty > 9999
+    )
+      return;
+    if (
+      existing.some((s) => sameCode(s, value)) ||
+      savedHere.current.has(scanKey(value))
+    )
+      return;
+    writing.current = true;
+    setSaving(true);
+    setError("");
+    const record = { ...value, quantity: qty };
+    try {
+      await onAttach(record, label);
+      if (quick) feedback(false);
+      savedHere.current.add(scanKey(record));
+      setLast(record);
+      setSavedCount((n) => n + 1);
+      clearPending();
+      if (!continuous) {
+        active.current = false;
+        setOpen(false);
+        setTorch(false);
+        onBusy(false);
+      }
+    } catch (issue) {
+      // A failed automatic save becomes a normal review with the exact original code.
+      setQuick(false);
+      setScan(value);
+      setCount(String(qty));
+      setPhoto(label);
+      setError(
+        issue instanceof Error
+          ? issue.message
+          : "Could not save this code. Try again.",
+      );
+      top();
+    } finally {
+      writing.current = false;
+      setSaving(false);
+    }
+  }
+  function read(result: BarcodeScanningResult) {
+    if (
+      !active.current ||
+      epoch !== generation.current ||
+      pending.current ||
+      writing.current ||
+      blocked ||
+      !visible.current
+    )
+      return;
+    let next: BarcodeScan;
+    try {
+      next = scannedBarcode(result.data, result.type);
+    } catch (issue) {
+      setError(
+        issue instanceof Error
+          ? issue.message
+          : "Unreadable code. Try a label photo.",
+      );
+      return;
+    }
+    const key = scanKey(next);
+    const repeated =
+      savedHere.current.has(key) || existing.some((s) => sameCode(s, next));
+    if (continuous && repeated) {
+      setError("");
+      if (!last || !sameCode(last, next))
+        setSkipped(displayBarcode(next.value));
+      else setSkipped("");
+      return;
+    }
+    const duplicate = otherScans.some((s) => sameCode(s, next));
+    pending.current = true;
+    setError("");
+    setSkipped("");
+    setCount("1");
+    setPhoto(undefined);
+    if (continuous && quick && !duplicate && !repeated) {
+      void save(next, 1);
+      return;
+    }
+    feedback(repeated || duplicate);
+    if (duplicate) setQuick(false);
+    setScan(next);
+    top();
+  }
+  async function takePhoto() {
+    if (shooting.current || writing.current || !visible.current) return;
+    shooting.current = true;
+    setTaking(true);
+    setError("");
+    try {
+      const shot = await camera.current?.takePictureAsync({ quality: 1 });
+      if (!shot?.uri) throw Error("Camera is not ready. Try again.");
+      setPhoto({ uri: shot.uri, width: shot.width, height: shot.height });
+      setPhotographing(false);
+      top();
+    } catch (issue) {
+      setError(
+        issue instanceof Error
+          ? issue.message
+          : "Could not take the photo. Try again.",
+      );
+    } finally {
+      shooting.current = false;
+      setTaking(false);
+    }
+  }
+  function action(
+    label: string,
+    press: () => void,
+    primary = false,
+    disabled = false,
+    accessibilityLabel = label,
+  ) {
+    return (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={accessibilityLabel}
+        accessibilityState={{ disabled }}
+        disabled={disabled}
+        onPress={press}
+        style={({ pressed }) => [
+          s.button,
+          primary ? s.primary : s.secondary,
+          disabled && s.disabled,
+          pressed && s.pressed,
+        ]}
+      >
+        <Text
+          style={[
+            s.buttonText,
+            { color: primary ? palette.paper : palette.link },
+          ]}
+        >
+          {label}
+        </Text>
+      </Pressable>
+    );
+  }
+  if (!open)
+    return (
+      <View style={{ marginVertical: 10 }}>
+        {action(
+          "Scan Barcode",
+          start,
+          false,
+          blocked,
+          "Scan barcode: " + title,
+        )}
+      </View>
+    );
+  const settingsOnly =
+    permission?.canAskAgain === false && Platform.OS !== "web";
+  const ready = foreground && !!permission?.granted && !cameraError;
+  return (
+    <Modal
+      visible
+      presentationStyle="fullScreen"
+      animationType="slide"
+      onRequestClose={requestClose}
+    >
+      <SafeAreaView style={s.safe}>
+        <KeyboardAvoidingView
+          style={s.fill}
+          behavior={Platform.OS === "ios" ? "padding" : undefined}
+        >
+          <View style={s.header}>
+            <View style={s.headerCopy}>
+              <Text style={s.headerTitle}>Barcode scanner</Text>
+              <Text numberOfLines={2} style={s.headerDetail}>
+                {title}
+                {continuous ? " · " + savedCount + " saved" : ""}
+              </Text>
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={
+                photographing ? "Cancel photo" : "Close scanner"
+              }
+              disabled={working}
+              onPress={requestClose}
+              style={s.close}
+            >
+              <Text style={s.closeText}>
+                {photographing ? "Cancel" : "Close"}
+              </Text>
+            </Pressable>
+          </View>
+          <View style={s.body}>
+            <ScrollView
+              ref={scroll}
+              style={s.fill}
+              contentContainerStyle={s.content}
+              keyboardShouldPersistTaps="handled"
+            >
+              {!!error && !discard && (
+                <Text
+                  accessibilityRole="alert"
+                  accessibilityLiveRegion="assertive"
+                  style={s.error}
+                >
+                  {error}
+                </Text>
+              )}
+              {discard ? (
+                <View style={s.card}>
+                  <Text style={s.heading}>Discard this unsaved scan?</Text>
+                  <Text selectable style={s.code}>
+                    {scan && displayBarcode(scan.value)}
+                  </Text>
+                  <Text style={s.copy}>
+                    Previously saved scans will stay in place.
+                  </Text>
+                  {action("Keep reviewing", () => setDiscard(false), true)}
+                  {action("Discard and close", close)}
+                </View>
+              ) : showCamera ? (
+                <>
+                  <Text
+                    accessibilityRole="header"
+                    accessibilityLiveRegion="polite"
+                    style={s.heading}
+                  >
+                    {photographing
+                      ? "Photograph the label"
+                      : saving
+                        ? "Saving scan…"
+                        : last
+                          ? "Scan the next barcode"
+                          : "Scan a barcode"}
+                  </Text>
+                  {continuous && !photographing && last && (
+                    <View style={s.receipt} accessibilityLiveRegion="polite">
+                      <Text style={s.success}>
+                        Last saved · Qty {last.quantity}
+                      </Text>
+                      <Text selectable style={s.savedCode}>
+                        {displayBarcode(last.value)}
+                      </Text>
+                    </View>
+                  )}
+                  {!!skipped && (
+                    <Text style={s.warning}>
+                      Already saved here · {skipped}. Aim at a different code.
+                    </Text>
+                  )}
+                  {!foreground ? (
+                    <Text style={s.copy}>
+                      Scanner paused while the app is in the background.
+                    </Text>
+                  ) : !permission?.granted ? (
+                    <View style={s.card}>
+                      <Text style={s.copy}>
+                        Allow camera access to scan labels.
+                        {Platform.OS === "web"
+                          ? " If access was blocked, enable Camera in the site settings and retry."
+                          : ""}
+                      </Text>
+                      {action(
+                        settingsOnly ? "Open camera settings" : "Allow camera",
+                        () => {
+                          setError("");
+                          void (
+                            settingsOnly
+                              ? Linking.openSettings()
+                              : requestPermission()
+                          ).catch(() =>
+                            setError(
+                              "Check camera access in settings and try again.",
+                            ),
+                          );
+                        },
+                        true,
+                      )}
+                    </View>
+                  ) : cameraError ? (
+                    action("Retry camera", () => {
+                      generation.current++;
+                      setCameraError(false);
+                      setError("");
+                    })
+                  ) : (
+                    <>
+                      <View style={[s.preview, { height: cameraHeight }]}>
+                        <CameraView
+                          ref={camera}
+                          facing="back"
+                          enableTorch={torch}
+                          barcodeScannerSettings={settings}
+                          onBarcodeScanned={photographing ? undefined : read}
+                          onMountError={(issue) => {
+                            if (
+                              active.current &&
+                              generation.current === epoch
+                            ) {
+                              top();
+                              setCameraError(true);
+                              setError(
+                                issue.message || "The camera could not start.",
+                              );
+                            }
+                          }}
+                          style={{ width: "100%", height: cameraHeight }}
+                        />
+                        {!photographing && (
+                          <View pointerEvents="none" style={s.guide} />
+                        )}
+                      </View>
+                      <View style={s.row}>
+                        <Text style={[s.copy, s.fill]}>
+                          {photographing
+                            ? "Fit the entire label in the photo."
+                            : quick
+                              ? "Auto-save is on. Aim at one code at a time."
+                              : "Center one barcode in the frame."}
+                        </Text>
+                        {action(
+                          torch ? "Light off" : "Light on",
+                          () => setTorch((v) => !v),
+                          false,
+                          working,
+                          torch
+                            ? "Turn scanner light off"
+                            : "Turn scanner light on",
+                        )}
+                      </View>
+                    </>
+                  )}
+                  {!photographing && !quick && (
+                    <Text style={s.copy}>{contextText}</Text>
+                  )}
+                </>
+              ) : (
+                scan && (
+                  <>
+                    <View style={s.card} accessibilityLiveRegion="polite">
+                      <Text style={already ? s.warning : s.detected}>
+                        {already
+                          ? "Already attached"
+                          : "Barcode detected · Not saved yet"}
+                      </Text>
+                      <Text selectable style={s.code}>
+                        {displayBarcode(scan.value)}
+                      </Text>
+                      <Text style={s.copy}>
+                        {format[scan.type] || scan.type} · Scanning paused
+                      </Text>
+                      {already ? (
+                        <Text style={s.warning}>
+                          This code is already on this item. Scan a different
+                          code.
+                        </Text>
+                      ) : elsewhere ? (
+                        <Text style={s.warning}>
+                          {continuous
+                            ? "This code is also in another area. Confirm it belongs here."
+                            : "This code is attached to another item. Check before attaching it here."}
+                        </Text>
+                      ) : null}
+                    </View>
+                    {!already && (
+                      <View style={s.card}>
+                        <Text style={s.label}>Counted quantity</Text>
+                        <View style={s.row}>
+                          {action(
+                            "−",
+                            () =>
+                              setCount(
+                                String(Math.max(1, (quantity || 1) - 1)),
+                              ),
+                            false,
+                            working || quantity <= 1,
+                            "Decrease counted quantity",
+                          )}
+                          <TextInput
+                            accessibilityLabel="Counted quantity"
+                            keyboardType="number-pad"
+                            inputMode="numeric"
+                            selectTextOnFocus
+                            value={count}
+                            editable={!working}
+                            onChangeText={(v) => {
+                              if (/^\d*$/.test(v)) setCount(v);
+                            }}
+                            style={s.quantity}
+                          />
+                          {action(
+                            "+",
+                            () =>
+                              setCount(
+                                String(Math.min(9999, (quantity || 0) + 1)),
+                              ),
+                            false,
+                            working || quantity >= 9999,
+                            "Increase counted quantity",
+                          )}
+                        </View>
+                        {!valid && (
+                          <Text style={s.warning}>
+                            Enter a whole number from 1 to 9,999.
+                          </Text>
+                        )}
+                      </View>
+                    )}
+                    {allowLabelPhoto && !already && (
+                      <View style={s.card}>
+                        {photo && (
+                          <Image
+                            accessibilityLabel="Attached label photo preview"
+                            source={{ uri: photo.uri }}
+                            style={s.photo}
+                            resizeMode="contain"
+                          />
+                        )}
+                        {action(
+                          photo
+                            ? "Retake label photo"
+                            : "Add label photo (optional)",
+                          () => {
+                            setError("");
+                            setCameraError(false);
+                            setPhotographing(true);
+                            top();
+                          },
+                          false,
+                          working,
+                        )}
+                        {photo &&
+                          action(
+                            "Remove label photo",
+                            () => setPhoto(undefined),
+                            false,
+                            working,
+                          )}
+                      </View>
+                    )}
+                  </>
+                )
+              )}
+            </ScrollView>
+            {continuous && !scan && (
+              <Pressable
+                accessibilityRole="switch"
+                accessibilityLabel="Auto-save single items"
+                accessibilityState={{ checked: quick, disabled: working }}
+                disabled={working}
+                onPress={() => {
+                  if (!pending.current && !writing.current) {
+                    generation.current++;
+                    setQuick((v) => !v);
+                  }
+                }}
+                style={[
+                  s.mode,
+                  { width: "100%", maxWidth: 660, alignSelf: "center" },
+                ]}
+              >
+                <View style={s.fill}>
+                  <Text style={s.label}>Auto-save single items</Text>
+                  <Text style={s.copy}>
+                    {quick
+                      ? "Saving each new code at qty 1 without a photo."
+                      : "Save each new code at qty 1 without a photo."}
+                  </Text>
+                </View>
+                <View style={[s.switch, quick && s.switchOn]}>
+                  <Text
+                    style={[
+                      s.buttonText,
+                      { color: quick ? palette.paper : palette.ink },
+                    ]}
+                  >
+                    {quick ? "On" : "Off"}
+                  </Text>
+                </View>
+              </Pressable>
+            )}
+            {!discard && scan && (
+              <View style={s.footer}>
+                {photographing ? (
+                  action(
+                    taking ? "Taking photo…" : "Take label photo",
+                    takePhoto,
+                    true,
+                    working || !ready,
+                  )
+                ) : (
+                  <>
+                    {!already &&
+                      action(
+                        saving
+                          ? "Saving scan…"
+                          : continuous
+                            ? "Save & next"
+                            : attachLabel,
+                        () => save(scan, quantity, photo),
+                        true,
+                        working || blocked || !valid,
+                      )}
+                    {action(
+                      "Scan again",
+                      () => {
+                        if (!writing.current && !shooting.current)
+                          clearPending();
+                      },
+                      !!already,
+                      working,
+                    )}
+                  </>
+                )}
+              </View>
+            )}
+          </View>
+        </KeyboardAvoidingView>
+      </SafeAreaView>
+    </Modal>
+  );
 }
+
+const s = StyleSheet.create({
+  fill: { flex: 1, minWidth: 0, minHeight: 0 },
+  safe: { flex: 1, backgroundColor: palette.navy },
+  header: {
+    backgroundColor: palette.navy,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+  },
+  headerCopy: { flex: 1, minWidth: 0 },
+  headerTitle: { color: palette.paper, fontSize: 20, fontWeight: "800" },
+  headerDetail: { color: "#D5E3F6", fontSize: 14, marginTop: 3 },
+  close: {
+    minHeight: 44,
+    paddingHorizontal: 14,
+    justifyContent: "center",
+    borderRadius: 10,
+    backgroundColor: "#213958",
+  },
+  closeText: { color: palette.paper, fontWeight: "700", fontSize: 16 },
+  body: { flex: 1, minHeight: 0, backgroundColor: palette.canvas },
+  content: {
+    width: "100%",
+    maxWidth: 660,
+    alignSelf: "center",
+    padding: 16,
+    gap: 14,
+    paddingBottom: 28,
+  },
+  heading: {
+    color: palette.ink,
+    fontSize: 23,
+    fontWeight: "800",
+    letterSpacing: -0.4,
+  },
+  copy: { color: palette.muted, fontSize: 15, lineHeight: 21 },
+  preview: {
+    backgroundColor: palette.navy,
+    overflow: "hidden",
+    borderRadius: 15,
+    justifyContent: "center",
+  },
+  guide: {
+    position: "absolute",
+    left: "7%",
+    right: "7%",
+    top: "30%",
+    bottom: "30%",
+    borderColor: "#FFFFFF",
+    borderWidth: 2,
+    borderRadius: 10,
+  },
+  row: { flexDirection: "row", alignItems: "center", gap: 12 },
+  card: {
+    backgroundColor: palette.paper,
+    borderRadius: 14,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: palette.line,
+    gap: 10,
+  },
+  label: { color: palette.ink, fontSize: 17, fontWeight: "700" },
+  detected: { color: palette.link, fontWeight: "700", fontSize: 16 },
+  code: {
+    color: palette.ink,
+    fontSize: 28,
+    fontWeight: "800",
+    letterSpacing: 0.4,
+    fontVariant: ["tabular-nums"],
+  },
+  quantity: {
+    flex: 1,
+    minWidth: 0,
+    minHeight: 54,
+    textAlign: "center",
+    fontSize: 24,
+    fontWeight: "700",
+    color: palette.ink,
+    backgroundColor: palette.paper,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: palette.field,
+  },
+  button: {
+    minHeight: 48,
+    minWidth: 54,
+    paddingVertical: 11,
+    paddingHorizontal: 16,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  primary: { backgroundColor: palette.blue },
+  secondary: { backgroundColor: palette.tint },
+  buttonText: { fontWeight: "700", fontSize: 16, textAlign: "center" },
+  disabled: { opacity: 0.5 },
+  pressed: { opacity: 0.75 },
+  footer: {
+    width: "100%",
+    maxWidth: 660,
+    alignSelf: "center",
+    gap: 8,
+    padding: 12,
+    borderTopWidth: 1,
+    borderColor: palette.line,
+    backgroundColor: palette.paper,
+  },
+  photo: { width: "100%", height: 144, borderRadius: 9 },
+  receipt: {
+    backgroundColor: palette.successBg,
+    padding: 13,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: palette.successLine,
+    gap: 3,
+  },
+  success: { color: palette.success, fontSize: 15, fontWeight: "700" },
+  savedCode: { color: palette.ink, fontSize: 20, fontWeight: "700" },
+  warning: {
+    color: palette.warning,
+    backgroundColor: palette.warningBg,
+    padding: 12,
+    borderRadius: 9,
+    fontSize: 15,
+    lineHeight: 21,
+  },
+  error: {
+    color: palette.danger,
+    backgroundColor: palette.dangerBg,
+    padding: 12,
+    borderRadius: 9,
+    fontSize: 16,
+    lineHeight: 22,
+  },
+  mode: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    padding: 14,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: palette.line,
+    backgroundColor: palette.paper,
+  },
+  switch: {
+    paddingVertical: 8,
+    minWidth: 56,
+    backgroundColor: palette.subtle,
+    borderRadius: 20,
+  },
+  switchOn: { backgroundColor: palette.blue },
+});
