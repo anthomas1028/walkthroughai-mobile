@@ -12,11 +12,13 @@ assert.equal(capture.captureScanRows([JSON.parse(JSON.stringify(group))])[0].pho
 
 const states = [], refs = []; let si = 0, ri = 0, pushed, alert;
 const exported = {}, design = {};
-vm.runInNewContext(compile('constants/design.ts'), { exports: design });
+vm.runInNewContext(compile('constants/design.ts'), { exports: design, require: () => require('./load-workspace.cjs') });
 const jsx = (type, props) => typeof type === 'function' ? type(props) : ({ type, props });
 const stubs = { '../lib/pick-photo-zip': {}, '../lib/import-photo-zip': {}, "../lib/back-navigation": {useBackTo:()=>()=>{}}, '../lib/api': { API_BASE_URL: 'https://example.invalid', apiFetch: async () => { throw Error('Unexpected API call'); } },
   '../lib/polished-styles': { createPolishedStyles: styles => styles },
   '../components/PhotoExport': { PhotoExport: () => null }, 'expo-camera': { CameraView: 'Camera' },
+  '../constants/workspace': require('./load-workspace.cjs'),
+  '../components/WorkspaceScreen': { WorkspaceScreen: 'View' },
   '../components/AppBackdrop': { AppBackdrop: () => null },
   '../components/BarcodeScanner': { BarcodeScanner: props => ({ type: 'AreaScanner', props }) },
   '../components/ScannedBarcodes': { ScannedBarcodes: () => null },

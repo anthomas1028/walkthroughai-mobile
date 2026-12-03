@@ -1,3 +1,5 @@
+import { palette } from "../constants/workspace";
+import { WorkspaceScreen } from "../components/WorkspaceScreen";
 import { PhotoReviewQueue, reviewReasons } from '../components/PhotoReviewQueue';
 import { PartPhotoStrip } from '../components/PartPhotoStrip';
 import { ReportCatalogLookup } from '../components/ReportCatalogLookup';
@@ -11,7 +13,6 @@ import { useAuth } from "../contexts/AuthContext";
 import { PhotoExport } from "../components/PhotoExport";
 import { useBackTo } from '../lib/back-navigation';
 import { createPolishedStyles } from "../lib/polished-styles";
-import { AppBackdrop } from "../components/AppBackdrop";
 import { isScanReference } from "../lib/capture-scans";
 import { ScannedBarcodes } from "../components/ScannedBarcodes";
 import type { BarcodeScan } from "../lib/barcode-scans";
@@ -485,8 +486,7 @@ export default function WalkthroughDetailScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <AppBackdrop variant="quiet" />
+    <WorkspaceScreen style={styles.safeArea}>
       <View style={styles.container}>
         <View style={styles.header}>
           <Pressable
@@ -494,7 +494,7 @@ export default function WalkthroughDetailScreen() {
             onPress={handleBackPress}
             style={({ pressed }) => [styles.backButton, pressed && styles.buttonPressed]}
           >
-            <Ionicons name="chevron-back" size={24} color="#FFFFFF" />
+            <Ionicons name="chevron-back" size={24} color={palette.link} />
           </Pressable>
           <View style={styles.headerText}>
             <Text numberOfLines={2} style={styles.title}>{screenTitle}</Text>
@@ -504,7 +504,7 @@ export default function WalkthroughDetailScreen() {
 
         {isLoading ? (
           <View style={styles.center}>
-            <ActivityIndicator color="#3B82F6" size="large" />
+            <ActivityIndicator color={palette.link} size="large" />
             <Text style={styles.loadingText}>Loading walkthrough…</Text>
           </View>
         ) : walkthrough ? (
@@ -514,7 +514,7 @@ export default function WalkthroughDetailScreen() {
             refreshControl={
               <RefreshControl
                 refreshing={isRefreshing}
-                tintColor="#3B82F6"
+                tintColor={palette.blue}
                 onRefresh={() => {
                   setIsRefreshing(true);
                   void loadWalkthrough(false);
@@ -557,10 +557,10 @@ export default function WalkthroughDetailScreen() {
                     ]}
                   >
                     {isSharing ? (
-                      <ActivityIndicator color="#FFFFFF" />
+                      <ActivityIndicator color={palette.paper} />
                     ) : (
                       <>
-                        <Ionicons name="document-text-outline" size={20} color="#FFFFFF" />
+                        <Ionicons name="document-text-outline" size={20} color={palette.paper} />
                         <Text style={styles.shareButtonText}>{Platform.OS === "web" ? "Download Excel" : "Open Excel report"}</Text>
                       </>
                     )}
@@ -569,7 +569,7 @@ export default function WalkthroughDetailScreen() {
                     <Ionicons
                       name={walkthrough.email_sent ? "mail-outline" : "mail-unread-outline"}
                       size={17}
-                      color={walkthrough.email_sent ? "#86EFAC" : "#94A3B8"}
+                      color={walkthrough.email_sent ? palette.success : palette.muted}
                     />
                     <Text style={styles.exportStatusText}>
                       {walkthrough.email_sent
@@ -588,8 +588,8 @@ export default function WalkthroughDetailScreen() {
                     style={({ pressed }) => [styles.statCard, wideReport && styles.statWide, pressed && styles.statCardPressed]}
                   >
                     <View style={styles.statCardTop}>
-                      <Ionicons name="cube-outline" size={21} color="#93C5FD" />
-                      <Ionicons name="chevron-forward" size={17} color="#58708D" />
+                      <Ionicons name="cube-outline" size={21} color={palette.link} />
+                      <Ionicons name="chevron-forward" size={17} color={palette.muted} />
                     </View>
                     <Text style={styles.statValue}>{inventory.length}</Text>
                     <Text style={styles.statLabel}>Parts</Text>
@@ -602,8 +602,8 @@ export default function WalkthroughDetailScreen() {
                     style={({ pressed }) => [styles.statCard, wideReport && styles.statWide, pressed && styles.statCardPressed]}
                   >
                     <View style={styles.statCardTop}>
-                      <Ionicons name="images-outline" size={21} color="#93C5FD" />
-                      <Ionicons name="chevron-forward" size={17} color="#58708D" />
+                      <Ionicons name="images-outline" size={21} color={palette.link} />
+                      <Ionicons name="chevron-forward" size={17} color={palette.muted} />
                     </View>
                     <Text style={styles.statValue}>{originals ? photoGroups.length : walkthrough.photo_count}</Text>
                     <Text style={styles.statLabel}>Photos</Text>
@@ -616,8 +616,8 @@ export default function WalkthroughDetailScreen() {
                     style={({ pressed }) => [styles.statCard, wideReport && styles.statWide, pressed && styles.statCardPressed]}
                   >
                     <View style={styles.statCardTop}>
-                      <Ionicons name="location-outline" size={21} color="#93C5FD" />
-                      <Ionicons name="chevron-forward" size={17} color="#58708D" />
+                      <Ionicons name="location-outline" size={21} color={palette.link} />
+                      <Ionicons name="chevron-forward" size={17} color={palette.muted} />
                     </View>
                     <Text style={styles.statValue}>{locationGroups.length}</Text>
                     <Text style={styles.statLabel}>Areas</Text>
@@ -630,8 +630,8 @@ export default function WalkthroughDetailScreen() {
                     style={({ pressed }) => [styles.statCard, wideReport && styles.statWide, pressed && styles.statCardPressed]}
                   >
                     <View style={styles.statCardTop}>
-                      <Ionicons name="business-outline" size={21} color="#93C5FD" />
-                      <Ionicons name="chevron-forward" size={17} color="#58708D" />
+                      <Ionicons name="business-outline" size={21} color={palette.link} />
+                      <Ionicons name="chevron-forward" size={17} color={palette.muted} />
                     </View>
                     <Text style={styles.statValue}>{vendorCount}</Text>
                     <Text style={styles.statLabel}>Vendors</Text>
@@ -647,7 +647,7 @@ export default function WalkthroughDetailScreen() {
                       style={({ pressed }) => [styles.locationRow, pressed && styles.buttonPressed]}
                     >
                       <View style={styles.locationIcon}>
-                        <Ionicons name="location-outline" size={21} color="#93C5FD" />
+                        <Ionicons name="location-outline" size={21} color={palette.link} />
                       </View>
                       <View style={styles.navigationText}>
                         <Text style={styles.navigationTitle}>{group.name}</Text>
@@ -655,7 +655,7 @@ export default function WalkthroughDetailScreen() {
                           {plural(group.items.length, "part")} · {plural(group.photoCount, "photo")}
                         </Text>
                       </View>
-                      <Ionicons name="chevron-forward" size={22} color="#93C5FD" />
+                      <Ionicons name="chevron-forward" size={22} color={palette.link} />
                     </Pressable>
                   ))}
                 </View>
@@ -666,7 +666,7 @@ export default function WalkthroughDetailScreen() {
                   style={({ pressed }) => [styles.navigationCard, pressed && styles.buttonPressed]}
                 >
                   <View style={styles.navigationIconPrimary}>
-                    <Ionicons name="list" size={22} color="#FFFFFF" />
+                    <Ionicons name="list" size={22} color={palette.paper} />
                   </View>
                   <View style={styles.navigationText}>
                     <Text style={styles.navigationTitle}>Complete Parts List</Text>
@@ -674,7 +674,7 @@ export default function WalkthroughDetailScreen() {
                       {plural(inventory.length, "part")} across {plural(locationGroups.length, "area")}
                     </Text>
                   </View>
-                  <Ionicons name="chevron-forward" size={22} color="#93C5FD" />
+                  <Ionicons name="chevron-forward" size={22} color={palette.link} />
                 </Pressable>
 
                 {reviewItems.length > 0 && (
@@ -683,7 +683,7 @@ export default function WalkthroughDetailScreen() {
                       <Text style={styles.navigationTitle}>Review flagged lines ({reviewItems.length})</Text>
                       <Text style={styles.navigationMeta}>Check missing fields and possible duplicates by source photo.</Text>
                     </View>
-                    <Ionicons name="chevron-forward" size={22} color="#93C5FD" />
+                    <Ionicons name="chevron-forward" size={22} color={palette.link} />
                   </Pressable>
                 )}
 
@@ -726,7 +726,7 @@ export default function WalkthroughDetailScreen() {
                       ]}
                     >
                       <View style={styles.metricIcon}>
-                        <Ionicons name="image-outline" size={21} color="#93C5FD" />
+                        <Ionicons name="image-outline" size={21} color={palette.link} />
                       </View>
                       <View style={styles.navigationText}>
                         <Text numberOfLines={1} style={styles.navigationTitle}>{group.title}</Text>
@@ -734,7 +734,7 @@ export default function WalkthroughDetailScreen() {
                           {group.itemCount ? plural(group.itemCount, "part") : "No saved parts"} · {group.area}
                         </Text>
                       </View>
-                      <Ionicons name="expand-outline" size={20} color="#93C5FD" />
+                      <Ionicons name="expand-outline" size={20} color={palette.link} />
                     </Pressable>
                   ))}
                 </View>
@@ -762,7 +762,7 @@ export default function WalkthroughDetailScreen() {
                       style={({ pressed }) => [styles.locationRow, pressed && styles.buttonPressed]}
                     >
                       <View style={styles.locationIcon}>
-                        <Ionicons name="location-outline" size={21} color="#93C5FD" />
+                        <Ionicons name="location-outline" size={21} color={palette.link} />
                       </View>
                       <View style={styles.navigationText}>
                         <Text style={styles.navigationTitle}>{group.name}</Text>
@@ -770,7 +770,7 @@ export default function WalkthroughDetailScreen() {
                           {plural(group.items.length, "part")} · {plural(group.photoCount, "photo")}
                         </Text>
                       </View>
-                      <Ionicons name="chevron-forward" size={22} color="#93C5FD" />
+                      <Ionicons name="chevron-forward" size={22} color={palette.link} />
                     </Pressable>
                   ))}
                 </View>
@@ -796,19 +796,19 @@ export default function WalkthroughDetailScreen() {
                         style={({ pressed }) => [styles.metricRow, pressed && styles.buttonPressed]}
                       >
                         <View style={styles.metricIcon}>
-                          <Ionicons name="business-outline" size={21} color="#93C5FD" />
+                          <Ionicons name="business-outline" size={21} color={palette.link} />
                         </View>
                         <View style={styles.navigationText}>
                           <Text style={styles.navigationTitle}>{group.name}</Text>
                           <Text style={styles.navigationMeta}>{plural(group.items.length, "part")}</Text>
                         </View>
-                        <Ionicons name="chevron-forward" size={22} color="#93C5FD" />
+                        <Ionicons name="chevron-forward" size={22} color={palette.link} />
                       </Pressable>
                     ))}
                   </View>
                 ) : (
                   <View style={styles.emptyMetricCard}>
-                    <Ionicons name="business-outline" size={28} color="#52657D" />
+                    <Ionicons name="business-outline" size={28} color={palette.muted} />
                     <Text style={styles.emptyMetricTitle}>No vendor names identified</Text>
                     <Text style={styles.emptyMetricText}>
                       Parts without a vendor are still available in All Inventory.
@@ -863,7 +863,7 @@ export default function WalkthroughDetailScreen() {
                             {[item.vendor, item.size_specification].filter(Boolean).join(" · ") || "No additional details"}
                           </Text>
                         </View>
-                        <Ionicons name="chevron-forward" size={20} color="#6F829A" />
+                        <Ionicons name="chevron-forward" size={20} color={palette.muted} />
                       </Pressable>
 
                       <FastenalPart match={referenceMatch(item)} />
@@ -872,12 +872,12 @@ export default function WalkthroughDetailScreen() {
                         : itemPhotos(item).map(photo => <Pressable key={photo.name} accessibilityRole="button"
                             accessibilityLabel={`View source photo for ${itemTitle(item)}`}
                             onPress={() => showItemPhoto(item, photo)} style={styles.photoButton}>
-                            <Ionicons name="image-outline" size={22} color="#93C5FD" />
+                            <Ionicons name="image-outline" size={22} color={palette.link} />
                             <Text style={styles.photoButtonText}>Photo</Text>
                           </Pressable>)}
                     </View>
                   ))}
-                {(selectedVendor ? selectedVendorItems : visibleItems).length > visibleCount ? <Pressable accessibilityRole="button" onPress={() => setVisibleCount(count => count + 40)} style={{ padding: 18, backgroundColor: "#1b2c43", borderRadius: 12 }}><Text style={{ color: "#bfdbfe", textAlign: "center", fontWeight: "700" }}>Show 40 more products</Text></Pressable> : null}
+                {(selectedVendor ? selectedVendorItems : visibleItems).length > visibleCount ? <Pressable accessibilityRole="button" onPress={() => setVisibleCount(count => count + 40)} style={{ padding: 18, backgroundColor: palette.tint, borderRadius: 12 }}><Text style={{ color: palette.link, textAlign: "center", fontWeight: "700" }}>Show 40 more products</Text></Pressable> : null}
 </View>
               </>
             )}
@@ -950,7 +950,7 @@ export default function WalkthroughDetailScreen() {
             <Pressable accessibilityRole="button" accessibilityLabel="Close source photo" onPress={closePhotoViewer} style={styles.viewerCloseButton}>
               <Text style={styles.viewerCloseText}>Close</Text>
             </Pressable>
-            {photoViewer && <PhotoExport photos={() => [{ uri: photoViewer.uri, name: photoViewer.label }]} />}
+            {photoViewer && <PhotoExport onDark photos={() => [{ uri: photoViewer.uri, name: photoViewer.label }]} />}
             <View style={styles.viewerTitleArea}>
               <Text numberOfLines={1} style={styles.viewerTitle}>{itemGallery?.title || photoViewer?.label || "Source Photo"}</Text>
               <Text style={styles.viewerHint}>Swipe photos · pinch to zoom</Text>
@@ -989,112 +989,112 @@ export default function WalkthroughDetailScreen() {
         </View>
         )}
       </Modal>
-    </SafeAreaView>
+    </WorkspaceScreen>
   );
 }
 
 const styles = createPolishedStyles({
-  safeArea: { flex: 1, backgroundColor: "#091321" },
+  safeArea: { flex: 1, backgroundColor: palette.canvas },
   container: { width: "100%", maxWidth: 1180, alignSelf: "center", flex: 1, paddingHorizontal: UI.screenPadding, paddingTop: 10 },
   header: { flexDirection: "row", alignItems: "center", marginBottom: 12 },
-  backButton: { width: UI.navigationSize, minHeight: 48, borderRadius: UI.cardRadius, backgroundColor: "#17243A", borderWidth: 1, borderColor: "#31547D", alignItems: "center", justifyContent: "center", marginRight: 13 },
+  backButton: { width: UI.navigationSize, minHeight: 48, borderRadius: UI.cardRadius, backgroundColor: palette.tint, borderWidth: 1, borderColor: palette.line, alignItems: "center", justifyContent: "center", marginRight: 13 },
   headerText: {minWidth: 0,  flex: 1 },
-  title: {flexShrink: 1,  color: "#FFFFFF", fontSize: UI.pageTitle, fontWeight: "800" },
-  subtitle: { color: "#94A3B8", fontSize: 14, marginTop: 3 },
+  title: {flexShrink: 1,  color: palette.ink, fontSize: UI.pageTitle, fontWeight: "800" },
+  subtitle: { color: palette.muted, fontSize: 14, marginTop: 3 },
   content: { paddingBottom: 72 },
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
-  loadingText: { color: "#94A3B8", marginTop: 12 },
-  emptyText: { color: "#94A3B8" },
-  summaryCard: { backgroundColor: "#17283D", borderRadius: UI.cardRadius, borderWidth: 1, borderColor: "#31547D", padding: UI.cardPadding, marginBottom: 22 },
+  loadingText: { color: palette.muted, marginTop: 12 },
+  emptyText: { color: palette.muted },
+  summaryCard: { backgroundColor: palette.paper, borderRadius: UI.cardRadius, borderWidth: 1, borderColor: palette.line, padding: UI.cardPadding, marginBottom: 22 },
   summaryTopRow: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between" },
   summaryTitleWrap: { flex: 1, paddingRight: 12 },
-  summaryTitle: { color: "#FFFFFF", fontSize: 20, fontWeight: "800" },
-  summaryDate: { color: "#94A3B8", fontSize: 13, marginTop: 5 },
-  completedBadge: { backgroundColor: "#123C2C", borderWidth: 1, borderColor: "#1F6B4D", borderRadius: 999, paddingHorizontal: 11, paddingVertical: 7 },
-  completedBadgeText: { color: "#86EFAC", fontSize: 12, fontWeight: "800" },
-  summaryStats: { color: "#BFDBFE", fontSize: 14, fontWeight: "700", marginTop: 17 },
+  summaryTitle: { color: palette.ink, fontSize: 20, fontWeight: "800" },
+  summaryDate: { color: palette.muted, fontSize: 13, marginTop: 5 },
+  completedBadge: { backgroundColor: palette.successBg, borderWidth: 1, borderColor: palette.successLine, borderRadius: 999, paddingHorizontal: 11, paddingVertical: 7 },
+  completedBadgeText: { color: palette.success, fontSize: 12, fontWeight: "800" },
+  summaryStats: { color: palette.link, fontSize: 14, fontWeight: "700", marginTop: 17 },
   emailStatusRow: { flexDirection: "row", alignItems: "center", gap: 7, marginTop: 8 },
-  emailStatus: { color: "#94A3B8", fontSize: 12 },
-  shareButton: { minHeight: UI.controlHeight, borderRadius: UI.cardRadius, backgroundColor: "#2D6BF0", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
-  shareButtonText: { color: "#FFFFFF", fontSize: 15, fontWeight: "800" },
-  sectionTitle: { color: "#FFFFFF", fontSize: 18, fontWeight: "800", marginBottom: 10 },
-  navigationCard: { minHeight: 76, flexDirection: "row", alignItems: "center", borderRadius: UI.cardRadius, backgroundColor: "#122033", borderWidth: 1, borderColor: "#2B3E56", paddingHorizontal: 14, marginBottom: 18 },
-  navigationIconPrimary: { width: 44, height: 44, borderRadius: 14, backgroundColor: "#2D6BF0", alignItems: "center", justifyContent: "center", marginRight: 12 },
+  emailStatus: { color: palette.muted, fontSize: 12 },
+  shareButton: { minHeight: UI.controlHeight, borderRadius: UI.cardRadius, backgroundColor: palette.blue, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
+  shareButtonText: { color: palette.paper, fontSize: 15, fontWeight: "800" },
+  sectionTitle: { color: palette.ink, fontSize: 18, fontWeight: "800", marginBottom: 10 },
+  navigationCard: { minHeight: 76, flexDirection: "row", alignItems: "center", borderRadius: UI.cardRadius, backgroundColor: palette.paper, borderWidth: 1, borderColor: palette.line, paddingHorizontal: 14, marginBottom: 18 },
+  navigationIconPrimary: { width: 44, height: 44, borderRadius: 14, backgroundColor: palette.blue, alignItems: "center", justifyContent: "center", marginRight: 12 },
   navigationText: { flex: 1 },
-  navigationTitle: { color: "#FFFFFF", fontSize: 16, fontWeight: "800" },
-  navigationMeta: { color: "#8294AA", fontSize: 12, marginTop: 4 },
-  locationList: { borderRadius: 18, backgroundColor: "#122033", borderWidth: 1, borderColor: "#2B3E56", overflow: "hidden" },
-  locationRow: { minHeight: 68, flexDirection: "row", alignItems: "center", paddingHorizontal: 14, borderBottomWidth: 1, borderBottomColor: "#2B3E56" },
-  locationIcon: { width: 40, height: 40, borderRadius: 13, backgroundColor: "#16283D", alignItems: "center", justifyContent: "center", marginRight: 12 },
-  partsSummary: { borderRadius: 17, backgroundColor: "#17283D", borderWidth: 1, borderColor: "#31547D", padding: 15, marginBottom: 14 },
-  partsSummaryTitle: { color: "#FFFFFF", fontSize: 17, fontWeight: "800" },
-  partsSummaryMeta: { color: "#BFDBFE", fontSize: 12, marginTop: 5 },
+  navigationTitle: { color: palette.ink, fontSize: 16, fontWeight: "800" },
+  navigationMeta: { color: palette.muted, fontSize: 12, marginTop: 4 },
+  locationList: { borderRadius: 18, backgroundColor: palette.paper, borderWidth: 1, borderColor: palette.line, overflow: "hidden" },
+  locationRow: { minHeight: 68, flexDirection: "row", alignItems: "center", paddingHorizontal: 14, borderBottomWidth: 1, borderBottomColor: palette.line },
+  locationIcon: { width: 40, height: 40, borderRadius: 13, backgroundColor: palette.tint, alignItems: "center", justifyContent: "center", marginRight: 12 },
+  partsSummary: { borderRadius: 17, backgroundColor: palette.paper, borderWidth: 1, borderColor: palette.line, padding: 15, marginBottom: 14 },
+  partsSummaryTitle: { color: palette.ink, fontSize: 17, fontWeight: "800" },
+  partsSummaryMeta: { color: palette.link, fontSize: 12, marginTop: 5 },
   partsList: { gap: 11 },
-  partRow: { borderRadius: 17, backgroundColor: "#122033", borderWidth: 1, borderColor: "#2B3E56", overflow: "hidden" },
+  partRow: { borderRadius: 17, backgroundColor: palette.paper, borderWidth: 1, borderColor: palette.line, overflow: "hidden" },
   partMain: { minHeight: 68, flexDirection: "row", alignItems: "center", padding: 13 },
   partPressed: { opacity: 0.78 },
-  partNumberBadge: { width: 36, height: 36, borderRadius: 11, backgroundColor: "#2D6BF0", alignItems: "center", justifyContent: "center", marginRight: 11 },
-  partNumberBadgeText: { color: "#FFFFFF", fontWeight: "800" },
+  partNumberBadge: { width: 36, height: 36, borderRadius: 11, backgroundColor: palette.blue, alignItems: "center", justifyContent: "center", marginRight: 11 },
+  partNumberBadgeText: { color: palette.paper, fontWeight: "800" },
   partText: { flex: 1, paddingRight: 8 },
-  partTitle: { color: "#FFFFFF", fontSize: 15, lineHeight: 20, fontWeight: "800" },
-  partNumber: { color: "#93C5FD", fontSize: 13, fontWeight: "700", marginTop: 4 },
-  partMeta: { color: "#8294AA", fontSize: 12, marginTop: 4 },
-  photoButton: { minHeight: 46, borderTopWidth: 1, borderTopColor: "#2B3E56", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, backgroundColor: "#101B2C" },
+  partTitle: { color: palette.ink, fontSize: 15, lineHeight: 20, fontWeight: "800" },
+  partNumber: { color: palette.link, fontSize: 13, fontWeight: "700", marginTop: 4 },
+  partMeta: { color: palette.muted, fontSize: 12, marginTop: 4 },
+  photoButton: { minHeight: 46, borderTopWidth: 1, borderTopColor: palette.line, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, backgroundColor: palette.tint },
   photoButtonDisabled: { opacity: 0.6 },
-  photoButtonText: { color: "#BFDBFE", fontSize: 13, fontWeight: "800" },
-  photoButtonTextDisabled: { color: "#52657D" },
+  photoButtonText: { color: palette.link, fontSize: 13, fontWeight: "800" },
+  photoButtonTextDisabled: { color: palette.muted },
   disabled: { opacity: 0.45 },
   buttonPressed: { opacity: 0.76, transform: [{ scale: 0.99 }] },
-  modalSafeArea: { flex: 1, backgroundColor: "#091321" },
-  modalHeader: { minHeight: 62, flexDirection: "row", alignItems: "center", borderBottomWidth: 1, borderBottomColor: "#26384E", paddingHorizontal: 16 },
+  modalSafeArea: { flex: 1, backgroundColor: palette.canvas },
+  modalHeader: { minHeight: 62, flexDirection: "row", alignItems: "center", borderBottomWidth: 1, borderBottomColor: palette.line, paddingHorizontal: 16 },
   closeButton: { width: 72, minHeight: 40, justifyContent: "center" },
-  closeButtonText: { color: "#93C5FD", fontSize: 14, fontWeight: "700" },
-  modalTitle: { flex: 1, color: "#FFFFFF", fontSize: 17, fontWeight: "800", textAlign: "center" },
+  closeButtonText: { color: palette.link, fontSize: 14, fontWeight: "700" },
+  modalTitle: { flex: 1, color: palette.ink, fontSize: 17, fontWeight: "800", textAlign: "center" },
   headerSpacer: { width: 72 },
   modalContent: { padding: 20, paddingBottom: 40 },
-  itemDetailTitle: { color: "#FFFFFF", fontSize: UI.pageTitle, lineHeight: 30, fontWeight: "800" },
-  itemDetailPartNumber: { color: "#93C5FD", fontSize: 17, fontWeight: "700", marginTop: 7 },
+  itemDetailTitle: { color: palette.ink, fontSize: UI.pageTitle, lineHeight: 30, fontWeight: "800" },
+  itemDetailPartNumber: { color: palette.link, fontSize: 17, fontWeight: "700", marginTop: 7 },
   itemDetailStatusRow: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 14, marginBottom: 16 },
-  confidenceBadge: { borderRadius: 999, backgroundColor: "#10253A", paddingHorizontal: 11, paddingVertical: 7 },
-  confidenceText: { color: "#A7F3D0", fontSize: 12, fontWeight: "800" },
-  confirmedText: { color: "#86EFAC", fontSize: 12, fontWeight: "800" },
-  detailsCard: { borderRadius: UI.cardRadius, backgroundColor: "#122033", borderWidth: 1, borderColor: "#2B3E56", padding: UI.cardPadding },
+  confidenceBadge: { borderRadius: 999, backgroundColor: palette.paper, paddingHorizontal: 11, paddingVertical: 7 },
+  confidenceText: { color: palette.success, fontSize: 12, fontWeight: "800" },
+  confirmedText: { color: palette.success, fontSize: 12, fontWeight: "800" },
+  detailsCard: { borderRadius: UI.cardRadius, backgroundColor: palette.paper, borderWidth: 1, borderColor: palette.line, padding: UI.cardPadding },
   detailRow: { marginBottom: 14 },
-  detailLabel: { color: "#94A8C0", fontSize: 12, fontWeight: "700", textTransform: "uppercase", letterSpacing: 0.4, marginBottom: 4 },
-  detailValue: { color: "#D8E2F0", fontSize: 15, lineHeight: 21 },
-  viewPhotoButton: { minHeight: UI.controlHeight, borderRadius: UI.cardRadius, backgroundColor: "#2D6BF0", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, marginTop: 15 },
-  viewPhotoButtonText: { color: "#FFFFFF", fontSize: 15, fontWeight: "800" },
-  reportHero: { backgroundColor: "#17283D", borderRadius: UI.cardRadius, borderWidth: 1, borderColor: "#31547D", padding: UI.cardPadding, marginBottom: 12 },
+  detailLabel: { color: palette.muted, fontSize: 12, fontWeight: "700", textTransform: "uppercase", letterSpacing: 0.4, marginBottom: 4 },
+  detailValue: { color: palette.ink, fontSize: 15, lineHeight: 21 },
+  viewPhotoButton: { minHeight: UI.controlHeight, borderRadius: UI.cardRadius, backgroundColor: palette.blue, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, marginTop: 15 },
+  viewPhotoButtonText: { color: palette.paper, fontSize: 15, fontWeight: "800" },
+  reportHero: { backgroundColor: palette.paper, borderRadius: UI.cardRadius, borderWidth: 1, borderColor: palette.line, padding: UI.cardPadding, marginBottom: 12 },
   reportHeroTop: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between" },
   reportHeroText: { flex: 1, paddingRight: 12 },
-  reportEyebrow: { color: "#7DA9D8", fontSize: 12, fontWeight: "900", letterSpacing: 1.1, marginBottom: 6 },
-  reportCustomer: { color: "#FFFFFF", fontSize: 22, fontWeight: "900" },
-  reportMeta: { color: "#94A3B8", fontSize: 12, marginTop: 6, lineHeight: 17 },
+  reportEyebrow: { color: palette.link, fontSize: 12, fontWeight: "900", letterSpacing: 1.1, marginBottom: 6 },
+  reportCustomer: { color: palette.ink, fontSize: 22, fontWeight: "900" },
+  reportMeta: { color: palette.muted, fontSize: 12, marginTop: 6, lineHeight: 17 },
   statGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 12 },
   statWide: { flex: 1, minWidth: 0 },
-  statCard: { width: "48%", minHeight: 68, borderRadius: UI.cardRadius, backgroundColor: "#122033", borderWidth: 1, borderColor: "#2B3E56", padding: UI.cardPadding, justifyContent: "space-between" },
+  statCard: { width: "48%", minHeight: 68, borderRadius: UI.cardRadius, backgroundColor: palette.paper, borderWidth: 1, borderColor: palette.line, padding: UI.cardPadding, justifyContent: "space-between" },
   statCardPressed: { opacity: 0.78, transform: [{ scale: 0.985 }] },
   statCardTop: { position: "absolute", top: 12, right: 12, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  statValue: { color: "#FFFFFF", fontSize: UI.metricValue, lineHeight: 24, paddingRight: 40, fontWeight: "700", marginTop: 0 },
-  statLabel: { color: "#94A3B8", fontSize: 12, fontWeight: "700", marginTop: 2 },
+  statValue: { color: palette.ink, fontSize: UI.metricValue, lineHeight: 24, paddingRight: 40, fontWeight: "700", marginTop: 0 },
+  statLabel: { color: palette.muted, fontSize: 12, fontWeight: "700", marginTop: 2 },
   sectionTitleSpaced: { marginTop: 20 },
-  metricSummary: { flexDirection: "row", alignItems: "center", borderRadius: 18, backgroundColor: "#17283D", borderWidth: 1, borderColor: "#31547D", padding: 16, marginBottom: 14 },
-  metricSummaryValue: { minWidth: 54, color: "#FFFFFF", fontSize: UI.metricValue, fontWeight: "900", marginRight: 14 },
+  metricSummary: { flexDirection: "row", alignItems: "center", borderRadius: 18, backgroundColor: palette.paper, borderWidth: 1, borderColor: palette.line, padding: 16, marginBottom: 14 },
+  metricSummaryValue: { minWidth: 54, color: palette.ink, fontSize: UI.metricValue, fontWeight: "900", marginRight: 14 },
   metricSummaryText: { flex: 1 },
-  metricSummaryTitle: { color: "#FFFFFF", fontSize: 17, fontWeight: "900" },
-  metricSummaryMeta: { color: "#94A3B8", fontSize: 12, lineHeight: 17, marginTop: 4 },
+  metricSummaryTitle: { color: palette.ink, fontSize: 17, fontWeight: "900" },
+  metricSummaryMeta: { color: palette.muted, fontSize: 12, lineHeight: 17, marginTop: 4 },
   metricList: { gap: 10 },
-  metricRow: { minHeight: 72, flexDirection: "row", alignItems: "center", borderRadius: 17, backgroundColor: "#122033", borderWidth: 1, borderColor: "#2B3E56", paddingHorizontal: 14 },
-  metricIcon: { width: 42, height: 42, borderRadius: 13, backgroundColor: "#16283D", alignItems: "center", justifyContent: "center", marginRight: 12 },
-  emptyMetricCard: { alignItems: "center", borderRadius: 18, backgroundColor: "#122033", borderWidth: 1, borderColor: "#2B3E56", padding: 24 },
-  emptyMetricTitle: { color: "#D8E2F0", fontSize: 15, fontWeight: "800", marginTop: 10 },
-  emptyMetricText: { color: "#8294AA", fontSize: 12, textAlign: "center", lineHeight: 18, marginTop: 5 },
+  metricRow: { minHeight: 72, flexDirection: "row", alignItems: "center", borderRadius: 17, backgroundColor: palette.paper, borderWidth: 1, borderColor: palette.line, paddingHorizontal: 14 },
+  metricIcon: { width: 42, height: 42, borderRadius: 13, backgroundColor: palette.tint, alignItems: "center", justifyContent: "center", marginRight: 12 },
+  emptyMetricCard: { alignItems: "center", borderRadius: 18, backgroundColor: palette.paper, borderWidth: 1, borderColor: palette.line, padding: 24 },
+  emptyMetricTitle: { color: palette.ink, fontSize: 15, fontWeight: "800", marginTop: 10 },
+  emptyMetricText: { color: palette.muted, fontSize: 12, textAlign: "center", lineHeight: 18, marginTop: 5 },
 
   exportWide: { flexDirection: "row", alignItems: "center", gap: 16 },
   shareButtonWide: { minWidth: 200, paddingHorizontal: 20 },
   exportCard: { gap: 8, marginBottom: 16 },
   exportStatusRow: { flexShrink: 1, flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 2 },
-  exportStatusText: { color: "#AFBED0", fontSize: 12, flexShrink: 1 },
+  exportStatusText: { color: palette.muted, fontSize: 12, flexShrink: 1 },
   viewerSafeArea: { flex: 1, backgroundColor: "#02070D" },
   viewerHeader: { flexDirection: "row", alignItems: "center", borderBottomWidth: 1, borderBottomColor: "#26384E", paddingHorizontal: 14 },
   viewerCloseButton: { width: 70, minHeight: 44, alignItems: "center", justifyContent: "center", borderRadius: 12, backgroundColor: "#17283C" },

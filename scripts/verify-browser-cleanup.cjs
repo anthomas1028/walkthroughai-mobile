@@ -1,5 +1,5 @@
 const fs=require('fs');const vm=require('vm');const ts=require('typescript');const assert=require('node:assert/strict');
-function load(file,stubs,extras={}){const source=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,target:ts.ScriptTarget.ES2020}}).outputText;const exports={};vm.runInNewContext(source,{exports,require:n=>{if(n in stubs)return stubs[n];throw Error(n)},setTimeout,clearTimeout,Map,Promise,...extras});return exports;}
+function load(file,stubs,extras={}){const source=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,target:ts.ScriptTarget.ES2020}}).outputText;const exports={};vm.runInNewContext(source,{exports,require:n=>{if(n==='../constants/workspace')return require('../tests/load-workspace.cjs');if(n in stubs)return stubs[n];throw Error(n)},setTimeout,clearTimeout,Map,Promise,...extras});return exports;}
 const jsx=(type,props)=>({type,props});const state={useState:()=>[0,()=>{}],useEffect:()=>{}};
 let nativeCalls=0;let actions=[];
 const alerts=load('lib/alerts.tsx',{'react':state,'react/jsx-runtime':{jsx,jsxs:jsx},'react-native':{Platform:{OS:'web'},Alert:{alert:()=>nativeCalls++},Modal:'Modal',View:'View',Pressable:'Pressable',Text:'Text'}});

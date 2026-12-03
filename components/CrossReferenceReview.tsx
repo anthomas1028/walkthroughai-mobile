@@ -1,3 +1,4 @@
+import { palette } from "../constants/workspace";
 import {useEffect, useRef, useState} from 'react';
 import {Pressable, Text, TextInput, View} from 'react-native';
 import {apiFetch, API_BASE_URL} from '../lib/api';
@@ -23,7 +24,7 @@ export function CrossReferenceReview({item, match, onSaved, onResearched}: {item
   const endpoint=API_BASE_URL+'/api/walkthrough-items/'+item.id;
   const button=(text:string, action:()=>void)=><Pressable accessibilityRole="button" disabled={busy} onPress={action}
     style={{minHeight:44,justifyContent:'center',alignSelf:'flex-start'}}>
-    <Text style={{color:busy?'#A8B7C8':'#93C5FD',fontWeight:'700'}}>{text}</Text></Pressable>;
+    <Text style={{color:busy?palette.muted:palette.link,fontWeight:'700'}}>{text}</Text></Pressable>;
 
   async function find() {
     setBusy(true);setMessage('Looking up the part number…');
@@ -62,12 +63,12 @@ export function CrossReferenceReview({item, match, onSaved, onResearched}: {item
     {draft===null ? button(current?.label==='Verified cross-reference'?'Change verified cross-reference':'Verify a Fastenal number',()=>{
       setMessage('');setDraft(item.fastenal_part_number || current?.sku || '');
     }) : <View style={{gap:4}}>
-      <Text style={{color:'#CBD5E1'}}>Verified Fastenal number for {supplier ? item.vendor+' '+supplier : item.manufacturer+' '+model}</Text>
+      <Text style={{color:palette.ink}}>Verified Fastenal number for {supplier ? item.vendor+' '+supplier : item.manufacturer+' '+model}</Text>
       <TextInput accessibilityLabel="Verified Fastenal number" value={draft} editable={!busy} onChangeText={setDraft}
-        autoCapitalize="characters" autoCorrect={false} style={{color:'white',backgroundColor:'#192E43',minHeight:44,padding:10}}/>
-      <Text style={{color:'#CBD5E1'}}>Saving makes this number available for the same part in future walkthroughs in your workspace.</Text>
+        autoCapitalize="characters" autoCorrect={false} style={{color:palette.ink,backgroundColor:palette.paper,minHeight:44,padding:10}}/>
+      <Text style={{color:palette.ink}}>Saving makes this number available for the same part in future walkthroughs in your workspace.</Text>
       {button('Save verified cross-reference',()=>void save())}{button('Cancel',()=>{setDraft(null);setMessage('');})}
     </View>}
-    {message ? <Text accessibilityLiveRegion="polite" style={{color:'#F8D596'}}>{message}</Text> : null}
+    {message ? <Text accessibilityLiveRegion="polite" style={{color:palette.warning}}>{message}</Text> : null}
   </View>;
 }

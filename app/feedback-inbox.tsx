@@ -1,6 +1,7 @@
+import { palette } from "../constants/workspace";
+import { WorkspaceScreen } from "../components/WorkspaceScreen";
 import { useBackTo } from '../lib/back-navigation';
 import { createPolishedStyles } from "../lib/polished-styles";
-import { AppBackdrop } from "../components/AppBackdrop";
 import { UI } from "../constants/design";
 import { Alert } from "../lib/alerts";
 import { Ionicons } from "@expo/vector-icons";
@@ -17,7 +18,6 @@ import {
     TextInput,
     View,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 
 import { API_BASE_URL, apiFetch } from "../lib/api";
 
@@ -169,8 +169,7 @@ export default function FeedbackInboxScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <AppBackdrop variant="quiet" />
+    <WorkspaceScreen section="help" style={styles.safeArea}>
       <View style={styles.container}>
         <View style={styles.header}>
           <Pressable
@@ -181,7 +180,7 @@ export default function FeedbackInboxScreen() {
               pressed && styles.buttonPressed,
             ]}
           >
-            <Ionicons name="chevron-back" size={24} color="#FFFFFF" />
+            <Ionicons name="chevron-back" size={24} color={palette.link} />
           </Pressable>
 
           <View style={styles.headerText}>
@@ -199,35 +198,35 @@ export default function FeedbackInboxScreen() {
             <RefreshControl
               onRefresh={() => loadFeedback(true)}
               refreshing={isRefreshing}
-              tintColor="#60A5FA"
+              tintColor={palette.blue}
             />
           }
           showsVerticalScrollIndicator={false}
         >
           <View style={styles.summaryRow}>
-            <SummaryCard label="TOTAL" value={total} color="#60A5FA" />
+            <SummaryCard label="TOTAL" value={total} color={palette.link} />
             <SummaryCard
               label="EMAILED"
               value={summary.emailed}
-              color="#34D399"
+              color={palette.success}
             />
             <SummaryCard
               label="FAILED"
               value={summary.failed}
-              color="#F87171"
+              color={palette.danger}
             />
           </View>
 
           <View style={styles.searchCard}>
             <View style={styles.searchRow}>
-              <Ionicons color="#94A8C0" name="search-outline" size={20} />
+              <Ionicons color={palette.muted} name="search-outline" size={20} />
               <TextInput
                 autoCapitalize="none"
                 autoCorrect={false}
                 onChangeText={setSearchText}
                 onSubmitEditing={submitSearch}
                 placeholder="Search email, workspace, or message"
-                placeholderTextColor="#94A8C0"
+                placeholderTextColor={palette.faint}
                 returnKeyType="search"
                 style={styles.searchInput}
                 value={searchText}
@@ -239,7 +238,7 @@ export default function FeedbackInboxScreen() {
                   hitSlop={8}
                   onPress={clearSearch}
                 >
-                  <Ionicons color="#94A3B8" name="close-circle" size={20} />
+                  <Ionicons color={palette.muted} name="close-circle" size={20} />
                 </Pressable>
               ) : null}
             </View>
@@ -286,13 +285,13 @@ export default function FeedbackInboxScreen() {
 
           {isLoading ? (
             <View style={styles.loadingState}>
-              <ActivityIndicator color="#60A5FA" size="large" />
+              <ActivityIndicator color={palette.link} size="large" />
               <Text style={styles.loadingText}>Loading feedback…</Text>
             </View>
           ) : records.length === 0 ? (
             <View style={styles.emptyState}>
               <Ionicons
-                color="#94A8C0"
+                color={palette.muted}
                 name="mail-open-outline"
                 size={42}
               />
@@ -317,7 +316,7 @@ export default function FeedbackInboxScreen() {
           )}
         </ScrollView>
       </View>
-    </SafeAreaView>
+    </WorkspaceScreen>
   );
 }
 
@@ -372,7 +371,7 @@ function FeedbackCard({
         </View>
 
         <Ionicons
-          color="#94A8C0"
+          color={palette.muted}
           name={isExpanded ? "chevron-up" : "chevron-down"}
           size={20}
         />
@@ -450,29 +449,29 @@ function getCategoryDetails(type: string) {
   switch (type) {
     case "bug":
       return {
-        background: "#3A171D",
-        color: "#F87171",
+        background: palette.dangerBg,
+        color: palette.danger,
         icon: "bug-outline" as const,
         label: "Bug",
       };
     case "suggestion":
       return {
-        background: "#2F2612",
-        color: "#FBBF24",
+        background: palette.subtle,
+        color: palette.warning,
         icon: "bulb-outline" as const,
         label: "Suggestion",
       };
     case "help":
       return {
-        background: "#142B3D",
-        color: "#38BDF8",
+        background: palette.subtle,
+        color: palette.link,
         icon: "help-circle-outline" as const,
         label: "Help",
       };
     default:
       return {
-        background: "#1E293B",
-        color: "#94A3B8",
+        background: palette.subtle,
+        color: palette.muted,
         icon: "chatbubble-ellipses-outline" as const,
         label: type || "Feedback",
       };
@@ -483,20 +482,20 @@ function getDeliveryDetails(status: string) {
   switch (status) {
     case "emailed":
       return {
-        background: "#123426",
-        color: "#34D399",
+        background: palette.successBg,
+        color: palette.success,
         label: "Emailed",
       };
     case "email_failed":
       return {
-        background: "#3A171D",
-        color: "#F87171",
+        background: palette.dangerBg,
+        color: palette.danger,
         label: "Email Failed",
       };
     default:
       return {
-        background: "#2F2612",
-        color: "#FBBF24",
+        background: palette.subtle,
+        color: palette.warning,
         label: "Saved",
       };
   }
@@ -518,7 +517,7 @@ function formatDate(value: string) {
 const styles = createPolishedStyles({
   safeArea: {
     flex: 1,
-    backgroundColor: "#091321",
+    backgroundColor: palette.canvas,
   },
 
   container: {
@@ -537,16 +536,16 @@ const styles = createPolishedStyles({
     width: UI.navigationSize,
     minHeight: 48,
     borderRadius: UI.cardRadius,
-    backgroundColor: "#17243A",
+    backgroundColor: palette.tint,
     borderWidth: 1,
-    borderColor: "#31547D",
+    borderColor: palette.line,
     alignItems: "center",
     justifyContent: "center",
     marginRight: 13,
   },
 
   backButtonText: {
-    color: "#FFFFFF",
+    color: palette.link,
     fontSize: 16,
     lineHeight: 36,
     fontWeight: "400",
@@ -558,14 +557,14 @@ const styles = createPolishedStyles({
   },
 
   title: {flexShrink: 1,
-    color: "#FFFFFF",
+    color: palette.ink,
     fontSize: UI.pageTitle,
     fontWeight: "800",
     letterSpacing: -0.4,
   },
 
   subtitle: {
-    color: "#94A3B8",
+    color: palette.muted,
     fontSize: 13,
     lineHeight: 18,
     marginTop: 3,
@@ -585,9 +584,9 @@ const styles = createPolishedStyles({
     flex: 1,
     minHeight: 82,
     borderRadius: UI.cardRadius,
-    backgroundColor: "#122033",
+    backgroundColor: palette.paper,
     borderWidth: 1,
-    borderColor: "#2B3E56",
+    borderColor: palette.line,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -598,7 +597,7 @@ const styles = createPolishedStyles({
   },
 
   summaryLabel: {
-    color: "#94A8C0",
+    color: palette.muted,
     fontSize: 12,
     fontWeight: "900",
     letterSpacing: 0.8,
@@ -606,10 +605,10 @@ const styles = createPolishedStyles({
   },
 
   searchCard: {
-    backgroundColor: "#122033",
+    backgroundColor: palette.paper,
     borderRadius: UI.cardRadius,
     borderWidth: 1,
-    borderColor: "#2B3E56",
+    borderColor: palette.line,
     padding: 12,
     marginBottom: 12,
   },
@@ -617,9 +616,9 @@ const styles = createPolishedStyles({
   searchRow: {
     minHeight: 48,
     borderRadius: 13,
-    backgroundColor: "#0C1524",
+    backgroundColor: palette.paper,
     borderWidth: 1,
-    borderColor: "#2B3E56",
+    borderColor: palette.field,
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 13,
@@ -627,7 +626,7 @@ const styles = createPolishedStyles({
 
   searchInput: { minWidth: 0,
     flex: 1,
-    color: "#FFFFFF",
+    color: palette.ink,
     fontSize: 14,
     minHeight: 46,
     paddingHorizontal: 10,
@@ -636,14 +635,14 @@ const styles = createPolishedStyles({
   searchButton: {
     minHeight: 45,
     borderRadius: UI.cardRadius,
-    backgroundColor: "#2D6BF0",
+    backgroundColor: palette.blue,
     alignItems: "center",
     justifyContent: "center",
     marginTop: 10,
   },
 
   searchButtonText: {
-    color: "#FFFFFF",
+    color: palette.paper,
     fontSize: 14,
     fontWeight: "800",
   },
@@ -659,26 +658,26 @@ const styles = createPolishedStyles({
     minHeight: 44,
     paddingHorizontal: 15,
     borderRadius: 999,
-    backgroundColor: "#122033",
+    backgroundColor: palette.paper,
     borderWidth: 1,
-    borderColor: "#2B3E56",
+    borderColor: palette.line,
     alignItems: "center",
     justifyContent: "center",
   },
 
   filterChipSelected: {
-    backgroundColor: "#2D6BF0",
-    borderColor: "#60A5FA",
+    backgroundColor: palette.blue,
+    borderColor: palette.blue,
   },
 
   filterChipText: {
-    color: "#94A3B8",
+    color: palette.muted,
     fontSize: 13,
     fontWeight: "800",
   },
 
   filterChipTextSelected: {
-    color: "#FFFFFF",
+    color: palette.paper,
   },
 
   loadingState: {
@@ -688,7 +687,7 @@ const styles = createPolishedStyles({
   },
 
   loadingText: {
-    color: "#94A3B8",
+    color: palette.muted,
     fontSize: 14,
     marginTop: 12,
   },
@@ -697,30 +696,30 @@ const styles = createPolishedStyles({
     alignItems: "center",
     justifyContent: "center",
     paddingVertical: 60,
-    backgroundColor: "#122033",
+    backgroundColor: palette.paper,
     borderRadius: 18,
     borderWidth: 1,
-    borderColor: "#2B3E56",
+    borderColor: palette.line,
   },
 
   emptyTitle: {
-    color: "#FFFFFF",
+    color: palette.ink,
     fontSize: 17,
     fontWeight: "800",
     marginTop: 12,
   },
 
   emptyText: {
-    color: "#94A3B8",
+    color: palette.muted,
     fontSize: 13,
     marginTop: 5,
   },
 
   feedbackCard: {
-    backgroundColor: "#122033",
+    backgroundColor: palette.paper,
     borderRadius: UI.cardRadius,
     borderWidth: 1,
-    borderColor: "#2B3E56",
+    borderColor: palette.line,
     padding: UI.cardPadding,
     marginBottom: 12,
   },
@@ -748,19 +747,19 @@ const styles = createPolishedStyles({
   },
 
   cardTitle: {
-    color: "#FFFFFF",
+    color: palette.ink,
     fontSize: 16,
     fontWeight: "800",
   },
 
   cardMeta: {
-    color: "#94A8C0",
+    color: palette.muted,
     fontSize: 12,
     marginTop: 3,
   },
 
   message: {
-    color: "#CBD5E1",
+    color: palette.ink,
     fontSize: 14,
     lineHeight: 21,
     marginTop: 13,
@@ -796,21 +795,21 @@ const styles = createPolishedStyles({
   typeBadge: {
     minHeight: 29,
     borderRadius: 999,
-    backgroundColor: "#1E293B",
+    backgroundColor: palette.subtle,
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 10,
   },
 
   typeBadgeText: {
-    color: "#CBD5E1",
+    color: palette.ink,
     fontSize: 12,
     fontWeight: "800",
   },
 
   details: {
     borderTopWidth: 1,
-    borderTopColor: "#2B3E56",
+    borderTopColor: palette.line,
     marginTop: 14,
     paddingTop: 12,
     gap: 10,
@@ -821,7 +820,7 @@ const styles = createPolishedStyles({
   },
 
   detailLabel: {
-    color: "#94A8C0",
+    color: palette.muted,
     fontSize: 12,
     fontWeight: "900",
     letterSpacing: 0.6,
@@ -829,13 +828,13 @@ const styles = createPolishedStyles({
   },
 
   detailValue: {
-    color: "#CBD5E1",
+    color: palette.ink,
     fontSize: 13,
     lineHeight: 19,
   },
 
   detailError: {
-    color: "#FCA5A5",
+    color: palette.danger,
   },
 
   buttonPressed: {

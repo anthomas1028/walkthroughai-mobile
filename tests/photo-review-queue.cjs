@@ -15,6 +15,7 @@ const react = {
 };
 const jsx = (type, props) => ({ type, props });
 const modules = {
+  '../constants/workspace': require('./load-workspace.cjs'),
   react,
   'react/jsx-runtime': { jsx, jsxs: jsx },
   'react-native': { Pressable: 'button', View: 'view', Text: 'text', StyleSheet: { create: value => value } },

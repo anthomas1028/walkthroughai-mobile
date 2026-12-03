@@ -1,3 +1,5 @@
+import { palette } from "../constants/workspace";
+import { WorkspaceScreen } from "../components/WorkspaceScreen";
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams } from 'expo-router';
@@ -5,7 +7,6 @@ import { memo, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { AppBackdrop } from '../components/AppBackdrop';
 import { PhotoNavigation } from '../components/PhotoNavigation';
 import { ZoomableSource } from '../components/ZoomableSource';
 import { UI } from '../constants/design';
@@ -65,15 +66,14 @@ function LocationGallery({ customerId, customerName, location = 'Unassigned', ph
     <Pressable accessibilityRole="button" onPress={() => void page.load()} style={s.feedback}>
       <Text style={s.line}>{page.error}</Text><Text style={s.action}>Try again</Text>
     </Pressable>
-  ) : page.loading ? <ActivityIndicator style={s.feedback} accessibilityLabel={'Loading ' + tab} color="#79ABFF" /> : null;
+  ) : page.loading ? <ActivityIndicator style={s.feedback} accessibilityLabel={'Loading ' + tab} color={palette.link} /> : null;
   const empty = page.total === 0 ? <Text style={s.feedbackText}>No {tab === 'items' ? 'inventory items' : 'photos'} at this location.</Text> : null;
 
-  return <SafeAreaView style={s.safe}>
-    <AppBackdrop variant="quiet" />
+  return <WorkspaceScreen style={s.safe}>
     <View style={s.container}>
       <View style={s.header}>
         <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => goBack()} style={s.back}>
-          <Ionicons name="chevron-back" size={24} color="white" />
+          <Ionicons name="chevron-back" size={24} color={palette.link} />
         </Pressable>
         <View style={s.heading}><Text style={s.title}>{location}</Text><Text style={s.subtitle}>{customerName || 'Customer'}</Text></View>
       </View>
@@ -108,45 +108,45 @@ function LocationGallery({ customerId, customerName, location = 'Unassigned', ph
     <Modal visible={!!viewer} animationType="fade" presentationStyle="pageSheet" onRequestClose={() => open(null)}>
       <SafeAreaView style={s.viewer}>
         <View style={s.viewerHeader}>
-          <Pressable accessibilityRole="button" onPress={() => open(null)} style={s.close}><Text style={s.action}>Close</Text></Pressable>
+          <Pressable accessibilityRole="button" onPress={() => open(null)} style={s.close}><Text style={[s.action,{color:"#D9E9FF"}]}>Close</Text></Pressable>
           <Text numberOfLines={2} style={s.viewerTitle}>{viewer?.photo}</Text><View style={s.closeSpacer} />
         </View>
         {viewer && <PhotoNavigation photos={navigation} current={{ uri: viewer.photo_url, label: viewer.photo }}
           totalCount={photos.total ?? navigation.length} onLoadNext={() => void nextPageInViewer()} isZoomed={isZoomed}
           onSelect={p => open(photos.rows.find(item => item.photo_url === p.uri) ?? null)}>
           {photos.error && <Pressable accessibilityRole="button" onPress={() => void nextPageInViewer()} style={s.feedback}>
-            <Text style={s.action}>Couldn’t load the next photos · Retry</Text></Pressable>}
+            <Text style={[s.action,{color:"#D9E9FF"}]}>Couldn’t load the next photos · Retry</Text></Pressable>}
           <ZoomableSource key={viewer.photo_url} uri={viewer.photo_url} previewUri={viewer.thumbnail_url} isZoomed={isZoomed} />
         </PhotoNavigation>}
       </SafeAreaView>
     </Modal>
-  </SafeAreaView>;
+  </WorkspaceScreen>;
 }
 
 const s = createPolishedStyles({
-  safe: { flex: 1, backgroundColor: '#091321' },
+  safe: { flex: 1, backgroundColor: palette.canvas },
   container: { flex: 1, paddingHorizontal: UI.screenPadding, paddingTop: 14 },
   header: { flexDirection: 'row', alignItems: 'center', marginBottom: 12 },
   heading: { flex: 1 },
-  back: { width: UI.navigationSize, height: UI.navigationSize, borderRadius: 14, backgroundColor: '#17243A', alignItems: 'center', justifyContent: 'center', marginRight: 13 },
-  title: { color: '#FFF', fontSize: UI.pageTitle, fontWeight: '800' },
-  subtitle: { color: '#AFBED0', fontSize: 13, marginTop: 3 },
-  summary: { backgroundColor: '#17283D', borderRadius: UI.cardRadius, borderWidth: 1, borderColor: '#31547D', padding: UI.cardPadding, marginBottom: 10 },
-  summaryTitle: { color: '#FFF', fontSize: 18, fontWeight: '800' },
-  line: { color: '#D8E2F0', fontSize: 14, marginTop: 4 },
+  back: { width: UI.navigationSize, height: UI.navigationSize, borderRadius: 14, backgroundColor: palette.tint, alignItems: 'center', justifyContent: 'center', marginRight: 13 },
+  title: { color: palette.ink, fontSize: UI.pageTitle, fontWeight: '800' },
+  subtitle: { color: palette.muted, fontSize: 13, marginTop: 3 },
+  summary: { backgroundColor: palette.paper, borderRadius: UI.cardRadius, borderWidth: 1, borderColor: palette.line, padding: UI.cardPadding, marginBottom: 10 },
+  summaryTitle: { color: palette.ink, fontSize: 18, fontWeight: '800' },
+  line: { color: palette.ink, fontSize: 14, marginTop: 4 },
   tabs: { flexDirection: 'row', gap: 8, marginBottom: 10 },
-  tab: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 10, backgroundColor: '#152338' },
-  selectedTab: { backgroundColor: '#244778' },
-  tabText: { color: '#FFF', fontWeight: '700' },
+  tab: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 10, backgroundColor: palette.subtle },
+  selectedTab: { backgroundColor: palette.tint },
+  tabText: { color: palette.link, fontWeight: '700' },
   pair: { justifyContent: 'space-between' },
-  photoCard: { width: '49%', aspectRatio: 1, marginBottom: 8, borderRadius: 14, overflow: 'hidden', backgroundColor: '#122033', borderWidth: 1, borderColor: '#304B6A' },
+  photoCard: { width: '49%', aspectRatio: 1, marginBottom: 8, borderRadius: 14, overflow: 'hidden', backgroundColor: palette.paper, borderWidth: 1, borderColor: palette.line },
   overlay: { position: 'absolute', left: 7, right: 7, bottom: 7, padding: 7, borderRadius: 8, backgroundColor: 'rgba(6,18,31,.88)' },
   overlayText: { color: '#FFF', fontSize: 12, fontWeight: '800' },
-  item: { backgroundColor: '#122033', borderRadius: 14, borderWidth: 1, borderColor: '#2B3E56', padding: 14, marginBottom: 10 },
-  itemTitle: { color: '#FFF', fontSize: 16, fontWeight: '800' },
+  item: { backgroundColor: palette.paper, borderRadius: 14, borderWidth: 1, borderColor: palette.line, padding: 14, marginBottom: 10 },
+  itemTitle: { color: palette.ink, fontSize: 16, fontWeight: '800' },
   feedback: { alignItems: 'center', justifyContent: 'center', padding: 16 },
-  feedbackText: { color: '#AFBED0', paddingVertical: 16 },
-  action: { color: '#BFD5EA', fontWeight: '700' },
+  feedbackText: { color: palette.muted, paddingVertical: 16 },
+  action: { color: palette.muted, fontWeight: '700' },
   viewer: { flex: 1, backgroundColor: '#02070D' },
   viewerHeader: { minHeight: 60, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, borderBottomWidth: 1, borderBottomColor: '#26384E' },
   close: { width: 64, alignItems: 'center', justifyContent: 'center' },

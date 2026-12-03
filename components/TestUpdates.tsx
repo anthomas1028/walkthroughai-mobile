@@ -1,3 +1,4 @@
+import { palette } from "../constants/workspace";
 import Constants from "expo-constants";
 import * as Updates from "expo-updates";
 import { useState } from "react";
@@ -21,10 +22,10 @@ export function TestUpdates() {
     } catch (error) { Alert.alert("Update check failed", error instanceof Error ? error.message : "Please try again."); }
     finally { setChecking(false); }
   }
-  return <View style={{ backgroundColor: "#342b12", padding: 16, borderRadius: 14, marginBottom: 18 }}>
-    <Text style={{ color: "#fde68a", fontWeight: "800" }}>WALKTHROUGHAI TEST</Text>
-    <Text style={{ color: "#fef3c7", marginTop: 6 }}>Testing channel · {Updates.updateId ? Updates.updateId.slice(0, 8) : "Installed build"}</Text>
-    <Text style={{ color: "#fef3c7", marginTop: 6 }}>Uses the existing backend. Use a dedicated test customer and sample photos.</Text>
-    <Pressable accessibilityRole="button" disabled={checking} onPress={check} style={{ minHeight: 48, justifyContent: "center" }}><Text style={{ color: "#fff", fontWeight: "700" }}>{checking ? "Checking for updates…" : "Check for test updates"}</Text></Pressable>
+  return <View style={{ backgroundColor: palette.warningBg, padding: 16, borderRadius: 14, marginBottom: 18 }}>
+    <Text style={{ color: palette.warning, fontWeight: "800" }}>WALKTHROUGHAI TEST</Text>
+    <Text style={{ color: palette.warning, marginTop: 6 }}>Testing channel · {Updates.updateId ? Updates.updateId.slice(0, 8) : "Installed build"}</Text>
+    <Text style={{ color: palette.warning, marginTop: 6 }}>Uses the existing backend. Use a dedicated test customer and sample photos.</Text>
+    <Pressable accessibilityRole="button" disabled={checking} onPress={check} style={{ minHeight: 48, justifyContent: "center" }}><Text style={{ color: palette.ink, fontWeight: "700" }}>{checking ? "Checking for updates…" : "Check for test updates"}</Text></Pressable>
   </View>;
 }

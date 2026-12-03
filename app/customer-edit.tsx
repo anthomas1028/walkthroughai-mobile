@@ -1,8 +1,9 @@
+import { palette } from "../constants/workspace";
+import { WorkspaceScreen } from "../components/WorkspaceScreen";
 import { CustomerLogo } from "../components/CustomerLogo";
 import { brandFor } from "../lib/customer-directory";
 import { useBackTo } from '../lib/back-navigation';
 import { createPolishedStyles } from "../lib/polished-styles";
-import { AppBackdrop } from "../components/AppBackdrop";
 import { UI } from "../constants/design";
 import { Ionicons } from "@expo/vector-icons";
 import { Alert } from "../lib/alerts";
@@ -20,7 +21,6 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { API_BASE_URL, apiFetch } from "../lib/api";
 
 
@@ -534,8 +534,7 @@ export default function CustomerEditScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <AppBackdrop variant="quiet" />
+    <WorkspaceScreen style={styles.safeArea}>
       <KeyboardAvoidingView
         behavior={
           Platform.OS === "ios" ? "padding" : undefined
@@ -552,7 +551,7 @@ export default function CustomerEditScreen() {
                 pressed && styles.buttonPressed,
               ]}
             >
-              <Ionicons name="chevron-back" size={24} color="#FFFFFF" />
+              <Ionicons name="chevron-back" size={24} color={palette.link} />
             </Pressable>
 
             <View style={styles.headerText}>
@@ -568,7 +567,7 @@ export default function CustomerEditScreen() {
           {isLoading ? (
             <View style={styles.loadingContainer}>
               <ActivityIndicator
-                color="#3B82F6"
+                color={palette.link}
                 size="large"
               />
               <Text style={styles.loadingText}>
@@ -610,7 +609,7 @@ export default function CustomerEditScreen() {
                           ]}
                         >
                           {isLogoManaging ? (
-                            <ActivityIndicator color="#BFDBFE" size="small" />
+                            <ActivityIndicator color={palette.link} size="small" />
                           ) : (
                             <Text style={styles.logoButtonText}>
                               {logoPath ? "Replace Logo" : "Add Logo"}
@@ -638,20 +637,20 @@ export default function CustomerEditScreen() {
                     </View>
                   </View>
 
-                  <View><Text style={{ color: "#b8c8db", fontSize: 13, fontWeight: "600", marginBottom: 6 }}>Company name *</Text><TextInput accessibilityLabel="Company name *"
+                  <View><Text style={{ color: palette.muted, fontSize: 13, fontWeight: "600", marginBottom: 6 }}>Company name *</Text><TextInput accessibilityLabel="Company name *"
                     autoCapitalize="words"
                     onChangeText={setCompanyName}
                     placeholder="Company name *"
-                    placeholderTextColor="#94A8C0"
+                    placeholderTextColor={palette.faint}
                     style={styles.input}
                     value={companyName}
                   /></View>
 
-                  <View><Text style={{ color: "#b8c8db", fontSize: 13, fontWeight: "600", marginBottom: 6 }}>Contact name</Text><TextInput accessibilityLabel="Contact name"
+                  <View><Text style={{ color: palette.muted, fontSize: 13, fontWeight: "600", marginBottom: 6 }}>Contact name</Text><TextInput accessibilityLabel="Contact name"
                     autoCapitalize="words"
                     onChangeText={setContactName}
                     placeholder="Contact name"
-                    placeholderTextColor="#94A8C0"
+                    placeholderTextColor={palette.faint}
                     style={styles.input}
                     value={contactName}
                   /></View>
@@ -660,22 +659,22 @@ export default function CustomerEditScreen() {
                     Contact
                   </Text>
 
-                  <View><Text style={{ color: "#b8c8db", fontSize: 13, fontWeight: "600", marginBottom: 6 }}>Email address</Text><TextInput accessibilityLabel="Email address"
+                  <View><Text style={{ color: palette.muted, fontSize: 13, fontWeight: "600", marginBottom: 6 }}>Email address</Text><TextInput accessibilityLabel="Email address"
                     autoCapitalize="none"
                     autoCorrect={false}
                     keyboardType="email-address"
                     onChangeText={setEmail}
                     placeholder="Email address"
-                    placeholderTextColor="#94A8C0"
+                    placeholderTextColor={palette.faint}
                     style={styles.input}
                     value={email}
                   /></View>
 
-                  <View><Text style={{ color: "#b8c8db", fontSize: 13, fontWeight: "600", marginBottom: 6 }}>Phone number</Text><TextInput accessibilityLabel="Phone number"
+                  <View><Text style={{ color: palette.muted, fontSize: 13, fontWeight: "600", marginBottom: 6 }}>Phone number</Text><TextInput accessibilityLabel="Phone number"
                     keyboardType="phone-pad"
                     onChangeText={setPhone}
                     placeholder="Phone number"
-                    placeholderTextColor="#94A8C0"
+                    placeholderTextColor={palette.faint}
                     style={styles.input}
                     value={phone}
                   /></View>
@@ -684,20 +683,20 @@ export default function CustomerEditScreen() {
                     Address
                   </Text>
 
-                  <View><Text style={{ color: "#b8c8db", fontSize: 13, fontWeight: "600", marginBottom: 6 }}>Address line 1</Text><TextInput accessibilityLabel="Address line 1"
+                  <View><Text style={{ color: palette.muted, fontSize: 13, fontWeight: "600", marginBottom: 6 }}>Address line 1</Text><TextInput accessibilityLabel="Address line 1"
                     autoCapitalize="words"
                     onChangeText={setAddressLine1}
                     placeholder="Address line 1"
-                    placeholderTextColor="#94A8C0"
+                    placeholderTextColor={palette.faint}
                     style={styles.input}
                     value={addressLine1}
                   /></View>
 
-                  <View><Text style={{ color: "#b8c8db", fontSize: 13, fontWeight: "600", marginBottom: 6 }}>Address line 2</Text><TextInput accessibilityLabel="Address line 2"
+                  <View><Text style={{ color: palette.muted, fontSize: 13, fontWeight: "600", marginBottom: 6 }}>Address line 2</Text><TextInput accessibilityLabel="Address line 2"
                     autoCapitalize="words"
                     onChangeText={setAddressLine2}
                     placeholder="Address line 2"
-                    placeholderTextColor="#94A8C0"
+                    placeholderTextColor={palette.faint}
                     style={styles.input}
                     value={addressLine2}
                   /></View>
@@ -707,7 +706,7 @@ export default function CustomerEditScreen() {
                       autoCapitalize="words"
                       onChangeText={setCity}
                       placeholder="City"
-                      placeholderTextColor="#94A8C0"
+                      placeholderTextColor={palette.faint}
                       style={[
                         styles.input,
                         styles.cityInput,
@@ -720,7 +719,7 @@ export default function CustomerEditScreen() {
                       maxLength={2}
                       onChangeText={setState}
                       placeholder="State"
-                      placeholderTextColor="#94A8C0"
+                      placeholderTextColor={palette.faint}
                       style={[
                         styles.input,
                         styles.stateInput,
@@ -733,7 +732,7 @@ export default function CustomerEditScreen() {
                       maxLength={10}
                       onChangeText={setPostalCode}
                       placeholder="ZIP"
-                      placeholderTextColor="#94A8C0"
+                      placeholderTextColor={palette.faint}
                       style={[
                         styles.input,
                         styles.postalCodeInput,
@@ -746,11 +745,11 @@ export default function CustomerEditScreen() {
                     Notes
                   </Text>
 
-                  <View><Text style={{ color: "#b8c8db", fontSize: 13, fontWeight: "600", marginBottom: 6 }}>Customer notes</Text><TextInput accessibilityLabel="Customer notes"
+                  <View><Text style={{ color: palette.muted, fontSize: 13, fontWeight: "600", marginBottom: 6 }}>Customer notes</Text><TextInput accessibilityLabel="Customer notes"
                     multiline
                     onChangeText={setNotes}
                     placeholder="Customer notes"
-                    placeholderTextColor="#94A8C0"
+                    placeholderTextColor={palette.faint}
                     style={[
                       styles.input,
                       styles.notesInput,
@@ -799,12 +798,12 @@ export default function CustomerEditScreen() {
                           <Text style={styles.deleteInstruction}>
                             Type {savedCompanyName} exactly to continue.
                           </Text>
-                          <View><Text style={{ color: "#b8c8db", fontSize: 13, fontWeight: "600", marginBottom: 6 }}>Type company name</Text><TextInput accessibilityLabel="Type company name"
+                          <View><Text style={{ color: palette.muted, fontSize: 13, fontWeight: "600", marginBottom: 6 }}>Type company name</Text><TextInput accessibilityLabel="Type company name"
                             autoCapitalize="none"
                             autoCorrect={false}
                             onChangeText={setDeleteConfirmation}
                             placeholder="Type company name"
-                            placeholderTextColor="#94A8C0"
+                            placeholderTextColor={palette.faint}
                             style={styles.deleteInput}
                             value={deleteConfirmation}
                           /></View>
@@ -840,7 +839,7 @@ export default function CustomerEditScreen() {
                               ]}
                             >
                               {isManaging ? (
-                                <ActivityIndicator color="#FFFFFF" />
+                                <ActivityIndicator color={palette.paper} />
                               ) : (
                                 <Text style={styles.confirmDeleteButtonText}>
                                   Delete Permanently
@@ -898,7 +897,7 @@ export default function CustomerEditScreen() {
                 ]}
               >
                 {isSaving ? (
-                  <ActivityIndicator color="#FFFFFF" />
+                  <ActivityIndicator color={palette.paper} />
                 ) : (
                   <Text style={styles.saveButtonText}>
                     Save Changes
@@ -909,14 +908,14 @@ export default function CustomerEditScreen() {
           )}
         </View>
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </WorkspaceScreen>
   );
 }
 
 const styles = createPolishedStyles({
   safeArea: {
     flex: 1,
-    backgroundColor: "#091321",
+    backgroundColor: palette.canvas,
   },
 
   keyboardView: {
@@ -940,16 +939,16 @@ const styles = createPolishedStyles({
     width: UI.navigationSize,
     minHeight: 48,
     borderRadius: UI.cardRadius,
-    backgroundColor: "#17243A",
+    backgroundColor: palette.tint,
     borderWidth: 1,
-    borderColor: "#31547D",
+    borderColor: palette.line,
     alignItems: "center",
     justifyContent: "center",
     marginRight: 13,
   },
 
   backButtonText: {
-    color: "#FFFFFF",
+    color: palette.link,
     fontSize: 16,
     lineHeight: 36,
     fontWeight: "400",
@@ -961,14 +960,14 @@ const styles = createPolishedStyles({
   },
 
   title: {flexShrink: 1,
-    color: "#FFFFFF",
+    color: palette.ink,
     fontSize: UI.pageTitle,
     fontWeight: "800",
     letterSpacing: -0.4,
   },
 
   subtitle: {
-    color: "#94A3B8",
+    color: palette.muted,
     fontSize: 13,
     lineHeight: 18,
     marginTop: 3,
@@ -979,31 +978,31 @@ const styles = createPolishedStyles({
   },
 
   formCard: {
-    backgroundColor: "#122033",
+    backgroundColor: palette.paper,
     borderRadius: UI.cardRadius,
     borderWidth: 1,
-    borderColor: "#2B3E56",
+    borderColor: palette.line,
     padding: UI.cardPadding,
   },
 
   managementCard: {
-    backgroundColor: "#122033",
+    backgroundColor: palette.paper,
     borderRadius: UI.cardRadius,
     borderWidth: 1,
-    borderColor: "#2B3E56",
+    borderColor: palette.line,
     padding: UI.cardPadding,
     marginTop: 14,
   },
 
   managementTitle: {
-    color: "#FFFFFF",
+    color: palette.ink,
     fontSize: 17,
     fontWeight: "800",
     marginBottom: 8,
   },
 
   managementDescription: {
-    color: "#94A3B8",
+    color: palette.muted,
     fontSize: 14,
     lineHeight: 20,
     marginBottom: 14,
@@ -1013,14 +1012,14 @@ const styles = createPolishedStyles({
     minHeight: UI.controlHeight,
     borderRadius: UI.cardRadius,
     borderWidth: 1,
-    borderColor: "#F59E0B",
-    backgroundColor: "#2A2113",
+    borderColor: palette.warningLine,
+    backgroundColor: palette.warningBg,
     alignItems: "center",
     justifyContent: "center",
   },
 
   archiveButtonText: {
-    color: "#FCD34D",
+    color: palette.warning,
     fontSize: 15,
     fontWeight: "800",
   },
@@ -1029,33 +1028,33 @@ const styles = createPolishedStyles({
     minHeight: UI.controlHeight,
     borderRadius: UI.cardRadius,
     borderWidth: 1,
-    borderColor: "#3B82F6",
-    backgroundColor: "#172B4D",
+    borderColor: palette.blue,
+    backgroundColor: palette.tint,
     alignItems: "center",
     justifyContent: "center",
   },
 
   restoreButtonText: {
-    color: "#BFDBFE",
+    color: palette.link,
     fontSize: 15,
     fontWeight: "800",
   },
 
   dangerDivider: {
     height: 1,
-    backgroundColor: "#3B2630",
+    backgroundColor: palette.line,
     marginVertical: 18,
   },
 
   dangerTitle: {
-    color: "#FCA5A5",
+    color: palette.danger,
     fontSize: 15,
     fontWeight: "800",
     marginBottom: 7,
   },
 
   dangerDescription: {
-    color: "#94A3B8",
+    color: palette.muted,
     fontSize: 13,
     lineHeight: 19,
     marginBottom: 13,
@@ -1065,14 +1064,14 @@ const styles = createPolishedStyles({
     minHeight: 48,
     borderRadius: UI.cardRadius,
     borderWidth: 1,
-    borderColor: "#7F1D1D",
-    backgroundColor: "#2B151A",
+    borderColor: palette.dangerLine,
+    backgroundColor: palette.dangerBg,
     alignItems: "center",
     justifyContent: "center",
   },
 
   showDeleteButtonText: {
-    color: "#FCA5A5",
+    color: palette.danger,
     fontSize: 14,
     fontWeight: "800",
   },
@@ -1080,13 +1079,13 @@ const styles = createPolishedStyles({
   deleteConfirmationCard: {
     borderRadius: UI.cardRadius,
     borderWidth: 1,
-    borderColor: "#7F1D1D",
-    backgroundColor: "#160E12",
+    borderColor: palette.dangerLine,
+    backgroundColor: palette.dangerBg,
     padding: UI.cardPadding,
   },
 
   deleteInstruction: {
-    color: "#FCA5A5",
+    color: palette.danger,
     fontSize: 13,
     lineHeight: 18,
     marginBottom: 10,
@@ -1096,9 +1095,9 @@ const styles = createPolishedStyles({
     minHeight: 46,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#7F1D1D",
-    backgroundColor: "#0C1524",
-    color: "#FFFFFF",
+    borderColor: palette.field,
+    backgroundColor: palette.paper,
+    color: palette.ink,
     fontSize: 14,
     paddingHorizontal: 13,
     marginBottom: 11,
@@ -1113,14 +1112,14 @@ const styles = createPolishedStyles({
     minHeight: 46,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#334155",
+    borderColor: palette.dangerLine,
     alignItems: "center",
     justifyContent: "center",
     marginRight: 8,
   },
 
   cancelDeleteButtonText: {
-    color: "#CBD5E1",
+    color: palette.ink,
     fontSize: 14,
     fontWeight: "700",
   },
@@ -1129,19 +1128,19 @@ const styles = createPolishedStyles({
     flex: 1.45,
     minHeight: 46,
     borderRadius: 12,
-    backgroundColor: "#B91C1C",
+    backgroundColor: palette.danger,
     alignItems: "center",
     justifyContent: "center",
   },
 
   confirmDeleteButtonText: {
-    color: "#FFFFFF",
+    color: palette.paper,
     fontSize: 13,
     fontWeight: "800",
   },
 
   sectionTitle: {
-    color: "#BFDBFE",
+    color: palette.link,
     fontSize: 13,
     fontWeight: "800",
     textTransform: "uppercase",
@@ -1155,8 +1154,8 @@ const styles = createPolishedStyles({
     alignItems: "center",
     borderRadius: UI.cardRadius,
     borderWidth: 1,
-    borderColor: "#2B3E56",
-    backgroundColor: "#0C1524",
+    borderColor: palette.line,
+    backgroundColor: palette.subtle,
     padding: 12,
     marginBottom: 14,
   },
@@ -1166,9 +1165,9 @@ const styles = createPolishedStyles({
     height: 76,
     borderRadius: 15,
     overflow: "hidden",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: palette.paper,
     borderWidth: 1,
-    borderColor: "#334155",
+    borderColor: palette.line,
     marginRight: 13,
   },
 
@@ -1177,13 +1176,13 @@ const styles = createPolishedStyles({
   },
 
   logoTitle: {
-    color: "#FFFFFF",
+    color: palette.ink,
     fontSize: 15,
     fontWeight: "800",
   },
 
   logoDescription: {
-    color: "#94A3B8",
+    color: palette.muted,
     fontSize: 12,
     lineHeight: 17,
     marginTop: 3,
@@ -1199,15 +1198,15 @@ const styles = createPolishedStyles({
     minHeight: 44,
     borderRadius: 11,
     borderWidth: 1,
-    borderColor: "#31547D",
-    backgroundColor: "#172B4D",
+    borderColor: palette.line,
+    backgroundColor: palette.tint,
     paddingHorizontal: 13,
     alignItems: "center",
     justifyContent: "center",
   },
 
   logoButtonText: {
-    color: "#BFDBFE",
+    color: palette.link,
     fontSize: 13,
     fontWeight: "800",
   },
@@ -1216,15 +1215,15 @@ const styles = createPolishedStyles({
     minHeight: 44,
     borderRadius: 11,
     borderWidth: 1,
-    borderColor: "#7F1D1D",
-    backgroundColor: "#2B151A",
+    borderColor: palette.dangerLine,
+    backgroundColor: palette.dangerBg,
     paddingHorizontal: 12,
     alignItems: "center",
     justifyContent: "center",
   },
 
   removeLogoButtonText: {
-    color: "#FCA5A5",
+    color: palette.danger,
     fontSize: 13,
     fontWeight: "800",
   },
@@ -1232,10 +1231,10 @@ const styles = createPolishedStyles({
   input: { minWidth: 0,
     minHeight: 49,
     borderRadius: 13,
-    backgroundColor: "#0C1524",
+    backgroundColor: palette.paper,
     borderWidth: 1,
-    borderColor: "#2B3E56",
-    color: "#FFFFFF",
+    borderColor: palette.field,
+    color: palette.ink,
     fontSize: 15,
     paddingHorizontal: 14,
     marginBottom: 11,
@@ -1268,14 +1267,14 @@ const styles = createPolishedStyles({
   saveButton: {
     minHeight: UI.controlHeight,
     borderRadius: UI.cardRadius,
-    backgroundColor: "#2D6BF0",
+    backgroundColor: palette.blue,
     alignItems: "center",
     justifyContent: "center",
     marginTop: 12,
   },
 
   saveButtonText: {
-    color: "#FFFFFF",
+    color: palette.paper,
     fontSize: 16,
     fontWeight: "800",
   },
@@ -1287,7 +1286,7 @@ const styles = createPolishedStyles({
   },
 
   loadingText: {
-    color: "#94A3B8",
+    color: palette.muted,
     fontSize: 14,
     marginTop: 12,
   },

@@ -1,3 +1,4 @@
+import { palette } from "../constants/workspace";
 import { useRef, useState } from "react";
 import { ActionSheetIOS, Platform, Pressable, Text, View } from "react-native";
 import { saveWebArchive } from "../lib/web-archive";
@@ -5,7 +6,7 @@ import { PhotoZip } from "../lib/photo-zip";
 import { Alert } from "../lib/alerts";
 
 type Photo = { id?: string; uri: string; name: string; area?: string };
-type Props = { photos: () => Photo[] | Promise<Photo[]>; archiveName?: string; resumeScope?: string };
+type Props = { onDark?: boolean; photos: () => Photo[] | Promise<Photo[]>; archiveName?: string; resumeScope?: string };
 const clean = (name: string) => name.replace(/[^a-zA-Z0-9_ -]/g, "_").trim().slice(0, 90) || "Photo";
 
 async function readPhoto(uri: string) {
@@ -28,7 +29,7 @@ function imageType(bytes: Uint8Array) {
   throw new Error("One of the photo files could not be recognized.");
 }
 
-export function PhotoExport({ photos, archiveName, resumeScope }: Props) {
+export function PhotoExport({ photos, archiveName, resumeScope, onDark = false }: Props) {
   const lock = useRef(false);
   const [status, setStatus] = useState("");
   async function save(toPhotos = false) {
@@ -151,14 +152,14 @@ export function PhotoExport({ photos, archiveName, resumeScope }: Props) {
   return <View style={{ flexDirection: "row", justifyContent: "center", alignItems: "center" }}>
     <Pressable accessibilityRole="button" disabled={!!status} onPress={() => save(ios)}
       style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: 10 }}>
-      <Text style={{ color: "#9bcaff", fontWeight: "700" }}>{status || label}</Text>
+      <Text style={{ color: onDark ? "#D9E9FF" : palette.link, fontWeight: "700" }}>{status || label}</Text>
     </Pressable>
     {ios && archiveName && <Pressable accessibilityRole="button" accessibilityLabel="More photo export options"
       disabled={!!status} style={{ minHeight: 44, minWidth: 44, justifyContent: "center", alignItems: "center" }}
       onPress={() => ActionSheetIOS.showActionSheetWithOptions({
         options: ["Download ZIP", "Cancel"], cancelButtonIndex: 1,
       }, index => { if (index === 0) void save(); })}>
-      <Text style={{ color: "#9bcaff", fontSize: 20 }}>•••</Text>
+      <Text style={{ color: onDark ? "#D9E9FF" : palette.link, fontSize: 20 }}>•••</Text>
     </Pressable>}
   </View>;
 }

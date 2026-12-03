@@ -1,3 +1,4 @@
+import { palette } from "../constants/workspace";
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { LabelSourcePhoto } from './LabelSourcePhoto';
@@ -86,12 +87,12 @@ export function PhotoReviewQueue<T extends ReviewRow>({ items, inventory, origin
   </View>;
 }
 const styles = StyleSheet.create({
-  list: {gap: 10}, summary: {color:'#C4D4E5',fontSize:15,marginBottom:4},
-  card: {borderRadius:12,borderWidth:1,borderColor:'#34485F',backgroundColor:'#122032',overflow:'hidden'},
+  list: {gap: 10}, summary: {color:palette.muted,fontSize:15,marginBottom:4},
+  card: {borderRadius:12,borderWidth:1,borderColor:palette.line,backgroundColor:palette.paper,overflow:'hidden'},
   header:{padding:15, minHeight:56,flexDirection:'row',alignItems:'center',gap:10},
-  grow:{flex:1}, title:{fontSize:16,color:'#F1F5F9',fontWeight:'600'}, meta:{fontSize:14,color:'#BFCDDC',marginTop:4},
-  action:{color:'#9ACCFF',fontWeight:'700',fontSize:15}, body:{padding:12,gap:8},
-  line:{padding:10,borderWidth:1,borderColor:'#34485F',borderRadius:8,minHeight:44},
-  selected:{borderColor:'#82BFFF',backgroundColor:'#1A3551'}, reason:{color:'#F3C982',fontSize:14,marginTop:3},
+  grow:{flex:1}, title:{fontSize:16,color:palette.ink,fontWeight:'600'}, meta:{fontSize:14,color:palette.muted,marginTop:4},
+  action:{color:palette.link,fontWeight:'700',fontSize:15}, body:{padding:12,gap:8},
+  line:{padding:10,borderWidth:1,borderColor:palette.line,borderRadius:8,minHeight:44},
+  selected:{borderColor:palette.blue,backgroundColor:palette.tint}, reason:{color:palette.warning,fontSize:14,marginTop:3},
   button:{paddingVertical:10,minHeight:44,justifyContent:'center'},
 });

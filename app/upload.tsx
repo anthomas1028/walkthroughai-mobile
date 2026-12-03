@@ -1,9 +1,10 @@
+import { palette } from "../constants/workspace";
+import { WorkspaceScreen } from "../components/WorkspaceScreen";
 import { PartPhotoStrip } from '../components/PartPhotoStrip';
 import { FastenalPart } from '../components/FastenalPart';
 import type { FastenalMatch, SourcingPart } from '../lib/part-photos';
 import { useBackTo } from '../lib/back-navigation';
 import { createPolishedStyles } from "../lib/polished-styles";
-import { AppBackdrop } from "../components/AppBackdrop";
 import { CompletedWalkthroughActions } from '../components/CompletedWalkthroughActions';
 import { resolveReviewPhoto, reviewPhotos } from '../lib/review-photos';
 import { InventoryItemSummary } from "../components/InventoryItemSummary";
@@ -546,7 +547,7 @@ function EditableField({
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
-        placeholderTextColor="#62758E"
+        placeholderTextColor={palette.faint}
         multiline={multiline}
         textAlignVertical={multiline ? "top" : "center"}
         autoCorrect={false}
@@ -2242,8 +2243,7 @@ export default function UploadScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <AppBackdrop variant="quiet" />
+    <WorkspaceScreen style={styles.safeArea} onNavigationBlocked={isProcessing || isFinalizing || isDiscarding ? returnToPhotos : undefined}>
       <KeyboardAvoidingView
         behavior={
           Platform.OS === "ios"
@@ -2300,12 +2300,12 @@ export default function UploadScreen() {
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
-          {!hasResults && !isProcessing && <View style={{ backgroundColor: '#14243A', borderRadius: 12, padding: 12, marginBottom: 12 }}>
-            <Text accessibilityLiveRegion="polite" style={{ color: '#CBD5E1', fontSize: 13 }}>
+          {!hasResults && !isProcessing && <View style={{ backgroundColor: palette.tint, borderRadius: 12, padding: 12, marginBottom: 12 }}>
+            <Text accessibilityLiveRegion="polite" style={{ color: palette.ink, fontSize: 13 }}>
               {deviceSavedPhotos || (params.savedDraft === 'true' ? photoCount : 0)} saved on device · {receivedPhotos} received by server
             </Text>
-            <Text style={{ color: '#94A3B8', fontSize: 12, marginTop: 4 }}>{waitingForConnection ? 'Waiting for connection. Upload resumes while this screen is open; reopen Resume walkthrough after closing the app.' : connection.connection === 'offline' ? 'Connection unavailable. You can save and queue these photos.' : 'Photos stay on this device until you finish or discard this walkthrough.'}</Text>
-            {waitingForConnection && <Pressable accessibilityRole="button" onPress={() => { setWaitingForConnection(false); void checkpoint({ uploadRequested: false }); }} style={{ minHeight: 44, justifyContent: 'center' }}><Text style={{ color: '#BFDBFE' }}>Pause queued upload</Text></Pressable>}
+            <Text style={{ color: palette.muted, fontSize: 12, marginTop: 4 }}>{waitingForConnection ? 'Waiting for connection. Upload resumes while this screen is open; reopen Resume walkthrough after closing the app.' : connection.connection === 'offline' ? 'Connection unavailable. You can save and queue these photos.' : 'Photos stay on this device until you finish or discard this walkthrough.'}</Text>
+            {waitingForConnection && <Pressable accessibilityRole="button" onPress={() => { setWaitingForConnection(false); void checkpoint({ uploadRequested: false }); }} style={{ minHeight: 44, justifyContent: 'center' }}><Text style={{ color: palette.link }}>Pause queued upload</Text></Pressable>}
           </View>}
           {!hasResults && !isProcessing && (
             <>
@@ -2353,7 +2353,7 @@ export default function UploadScreen() {
                   }
                   editable={false}
                   placeholder="Select a customer first"
-                  placeholderTextColor="#64758B"
+                  placeholderTextColor={palette.faint}
                   autoCapitalize="words"
                   style={[
                     styles.nameInput,
@@ -2452,7 +2452,7 @@ export default function UploadScreen() {
 
           {isProcessing && (
             <View style={styles.processingCard}>
-              <ActivityIndicator size="small" color="#64B5FF" />
+              <ActivityIndicator size="small" color={palette.link} />
               <Text style={styles.processingTitle}>
                 {currentJobId ? "Analyzing inventory" : "Uploading photos"}
               </Text>
@@ -2479,14 +2479,14 @@ export default function UploadScreen() {
                 setOfferForeground(false);
                 setJobStatusMessage("Checking which photos still need to upload…");
               }} style={{ minHeight: 44, justifyContent: "center", marginTop: 8 }}>
-                <Text style={{ color: "#64B5FF", fontWeight: "700" }}>Upload with app open</Text>
+                <Text style={{ color: palette.link, fontWeight: "700" }}>Upload with app open</Text>
               </Pressable>}
-              {notificationIssue ? <Text style={{ color: "#FCD34D", marginTop: 12 }}>{notificationIssue}</Text> : null}
+              {notificationIssue ? <Text style={{ color: palette.warning, marginTop: 12 }}>{notificationIssue}</Text> : null}
               {Boolean(currentJobId) && completionAlertsSupported && <Pressable accessibilityRole="button" disabled={alertBusy} onPress={() => void toggleCompletionAlert()} style={{ minHeight: 44, justifyContent: "center", marginTop: 8 }}>
-                <Text style={{ color: "#93C5FD", textAlign: "center" }}>{alertBusy ? "Updating…" : completionAlertToken ? "Notifications on · Turn off" : "Notify me when finished"}</Text>
+                <Text style={{ color: palette.link, textAlign: "center" }}>{alertBusy ? "Updating…" : completionAlertToken ? "Notifications on · Turn off" : "Notify me when finished"}</Text>
               </Pressable>}
               {(currentJobId || nativeUploadQueued) && <Pressable accessibilityRole="button" onPress={() => router.replace("/")} style={{ minHeight: 44, justifyContent: "center", marginTop: 8 }}>
-                <Text style={{ color: "#BFDBFE", fontWeight: "700", textAlign: "center" }}>Continue in background</Text>
+                <Text style={{ color: palette.link, fontWeight: "700", textAlign: "center" }}>Continue in background</Text>
               </Pressable>}
             </View>
           )}
@@ -2495,7 +2495,7 @@ export default function UploadScreen() {
             <View style={styles.processingCard}>
               <ActivityIndicator
                 size="large"
-                color="#47D39A"
+                color={palette.muted}
               />
 
               <Text
@@ -2560,11 +2560,11 @@ export default function UploadScreen() {
                       {(showPhotoDetails ? photoOutcomes : []).map(({ photo, index, rows, status }) => {
                         const failed = status === "Failed / missing";
                         return <Pressable key={photo.id} accessibilityRole="button" onPress={() => rows[0] ? beginEditing(results.indexOf(rows[0])) : Alert.alert("Missing result", "Retry failed photos, or select this photo again.")}>
-                          <Text style={[styles.reviewProgressText, { color: failed ? "#FCA5A5" : "#CBD5E1", paddingVertical: 5 }]}>Photo {index + 1} · {status === "Ready to review" || status === "Confirmed" ? "Captured" : status === "Needs retake / review" ? "Part number not captured" : status === "Excluded after review" ? "Excluded" : status}</Text>
+                          <Text style={[styles.reviewProgressText, { color: failed ? palette.danger : palette.ink, paddingVertical: 5 }]}>Photo {index + 1} · {status === "Ready to review" || status === "Confirmed" ? "Captured" : status === "Needs retake / review" ? "Part number not captured" : status === "Excluded after review" ? "Excluded" : status}</Text>
                         </Pressable>;
                       })}
-                      <Pressable accessibilityRole="button" accessibilityState={{ expanded: showPhotoDetails }} style={{ minHeight: 44, justifyContent: "center" }} onPress={() => setShowPhotoDetails(value => !value)}><Text style={{ color: "#60A5FA", paddingVertical: 8 }}>{showPhotoDetails ? "Collapse photo details" : "View every photo"}</Text></Pressable>
-                      {countOutcome("Failed / missing") > 0 ? <Pressable accessibilityRole="button" style={{ minHeight: 44, justifyContent: "center" }} disabled={isProcessing} onPress={() => void retryFailedPhotos()}><Text style={{ color: "#60A5FA", paddingVertical: 12 }}>Retry failed photos only</Text></Pressable> : null}
+                      <Pressable accessibilityRole="button" accessibilityState={{ expanded: showPhotoDetails }} style={{ minHeight: 44, justifyContent: "center" }} onPress={() => setShowPhotoDetails(value => !value)}><Text style={{ color: palette.link, paddingVertical: 8 }}>{showPhotoDetails ? "Collapse photo details" : "View every photo"}</Text></Pressable>
+                      {countOutcome("Failed / missing") > 0 ? <Pressable accessibilityRole="button" style={{ minHeight: 44, justifyContent: "center" }} disabled={isProcessing} onPress={() => void retryFailedPhotos()}><Text style={{ color: palette.link, paddingVertical: 12 }}>Retry failed photos only</Text></Pressable> : null}
                     </View>}
 
                 <View
@@ -3052,7 +3052,7 @@ export default function UploadScreen() {
                   }
                 )}
                 {reviewRows.length > reviewLimit && <Pressable accessibilityRole="button" onPress={() => setReviewLimit(value => value + 40)} style={{padding:16}}>
-                  <Text style={{color:'#93C5FD'}}>Show more items ({reviewLimit} of {reviewRows.length})</Text>
+                  <Text style={{color:palette.link}}>Show more items ({reviewLimit} of {reviewRows.length})</Text>
                 </Pressable>}
               </View>
             )}
@@ -3077,7 +3077,7 @@ export default function UploadScreen() {
           {!hasResults ? (
             <>
             {nativeUploadSupported && photoCount > 0 && !isProcessing && <Pressable accessibilityRole="button" disabled={alertBusy} onPress={() => void toggleCompletionAlert()} style={{ padding: 14 }}>
-              <Text style={{ color: "#93C5FD", textAlign: "center" }}>{alertBusy ? "Updating notification…" : completionAlertToken ? "Completion notification on · Turn off" : "Notify me when analysis finishes"}</Text>
+              <Text style={{ color: palette.link, textAlign: "center" }}>{alertBusy ? "Updating notification…" : completionAlertToken ? "Completion notification on · Turn off" : "Notify me when analysis finishes"}</Text>
             </Pressable>}
             <Pressable accessibilityRole="button"
               disabled={
@@ -3105,7 +3105,7 @@ export default function UploadScreen() {
                 >
                   <ActivityIndicator
                     size="small"
-                    color="#FFFFFF"
+                    color={palette.paper}
                   />
 
                   <Text
@@ -3340,7 +3340,7 @@ export default function UploadScreen() {
                   {(() => {
                     const index = getSourcePhotoIndex(editDraft.photo, photos.length);
                     const photo = index !== null && index >= 0 ? photos[index] : undefined;
-                    return photo ? (LABEL_RETAKES_ENABLED ? <LabelSourcePhoto key={photo.uri} uri={photo.uri} box={editDraft.source_identifier_bbox || editDraft.source_bbox} /> : <View><Text style={{ color: "#a9c9ef", marginBottom: 8 }}>Source photo · pinch to zoom</Text><ScrollView style={{ height: 270 }} minimumZoomScale={1} maximumZoomScale={5} centerContent><Image source={{ uri: photo.uri }} style={{ width: "100%", height: 270 }} resizeMode="contain" /></ScrollView></View>) : <Text style={{ color: "#f5d078" }}>Source photo unavailable. Verify against the original label.</Text>;
+                    return photo ? (LABEL_RETAKES_ENABLED ? <LabelSourcePhoto key={photo.uri} uri={photo.uri} box={editDraft.source_identifier_bbox || editDraft.source_bbox} /> : <View><Text style={{ color: palette.link, marginBottom: 8 }}>Source photo · pinch to zoom</Text><ScrollView style={{ height: 270 }} minimumZoomScale={1} maximumZoomScale={5} centerContent><Image source={{ uri: photo.uri }} style={{ width: "100%", height: 270 }} resizeMode="contain" /></ScrollView></View>) : <Text style={{ color: palette.warning }}>Source photo unavailable. Verify against the original label.</Text>;
                   })()}
                   <View
                     style={
@@ -3418,7 +3418,7 @@ export default function UploadScreen() {
                     const current = editDraftLatest.current;
                     if (current) void persistReviewPatch(removeBarcode(current, scan)).catch(() => Alert.alert('Scan not saved', 'Keep this item open and retry saving the scan change.'));
                   } : undefined} />
-                  <Text style={{ color: "#FBBF24", marginBottom: 12 }}>{getReviewReasons(editDraft).join(" · ") || ""}</Text>
+                  <Text style={{ color: palette.warning, marginBottom: 12 }}>{getReviewReasons(editDraft).join(" · ") || ""}</Text>
                   {LABEL_RETAKES_ENABLED && !isScanReference(editDraft.photo) && <LabelRetakePanel key={editingIndex}
                     original={editDraft} attempt={editDraft.retake_attempt} customer={completedCustomer || selectedCustomerName}
                     customerId={customerId} location={editDraft.location}
@@ -3448,7 +3448,7 @@ export default function UploadScreen() {
                       const current = editDraftLatest.current;
                       if (current) await persistReviewPatch(applySourcingSelection(current, state, proposal));
                     }} />}
-                  <Text style={{ color: "#CBD5E1", marginBottom: 12 }}>Source text: {editDraft.label_text || "No readable label text"}</Text>
+                  <Text style={{ color: palette.ink, marginBottom: 12 }}>Source text: {editDraft.label_text || "No readable label text"}</Text>
                   <EditableField label="Observed part number (unclassified)" value={editDraft.part_number} onChangeText={value => updateDraft("part_number", value)} />
                   <EditableField label="Customer part number" value={editDraft.customer_part_number} onChangeText={value => updateDraft("customer_part_number", value)} />
                   <EditableField label="Fastenal item number" value={editDraft.fastenal_part_number} onChangeText={value => updateDraft("fastenal_part_number", value)} />
@@ -3591,14 +3591,14 @@ export default function UploadScreen() {
         </Modal>
         </View>
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </WorkspaceScreen>
   );
 }
 
 const styles = createPolishedStyles({
   safeArea: {
     flex: 1,
-    backgroundColor: "#091321",
+    backgroundColor: palette.canvas,
   },
 
   keyboardAvoidingView: {
@@ -3607,7 +3607,7 @@ const styles = createPolishedStyles({
 
   screen: {
     flex: 1,
-    backgroundColor: "#091321",
+    backgroundColor: palette.canvas,
   },
 
   header: {
@@ -3624,17 +3624,17 @@ const styles = createPolishedStyles({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: UI.cardRadius,
-    backgroundColor: "#172B43",
+    backgroundColor: palette.tint,
   },
 
   backArrow: {
-    color: "#FFFFFF",
+    color: palette.link,
     fontSize: 24,
     marginRight: 8,
   },
 
   backText: {
-    color: "#FFFFFF",
+    color: palette.link,
     fontSize: 16,
     fontWeight: "800",
   },
@@ -3655,8 +3655,8 @@ const styles = createPolishedStyles({
     justifyContent: "center",
     borderRadius: 24,
     borderWidth: 1,
-    borderColor: "#34577E",
-    backgroundColor: "#0D1B2E",
+    borderColor: palette.line,
+    backgroundColor: palette.paper,
     padding: 20,
   },
 
@@ -3673,13 +3673,13 @@ const styles = createPolishedStyles({
 
   uploadArrow: {
     position: "absolute",
-    color: "#65B8FF",
+    color: palette.link,
     fontSize: 32,
     top: 31,
   },
 
   title: {flexShrink: 1,
-    color: "#FFFFFF",
+    color: palette.ink,
     fontSize: UI.pageTitle,
     fontWeight: "800",
     textAlign: "center",
@@ -3687,7 +3687,7 @@ const styles = createPolishedStyles({
   },
 
   description: {
-    color: "#99A9BE",
+    color: palette.muted,
     fontSize: 17,
     lineHeight: 26,
     textAlign: "center",
@@ -3699,7 +3699,7 @@ const styles = createPolishedStyles({
   },
 
   nameLabel: {
-    color: "#FFFFFF",
+    color: palette.ink,
     fontSize: 16,
     fontWeight: "800",
     marginBottom: 10,
@@ -3709,9 +3709,9 @@ const styles = createPolishedStyles({
     minHeight: 58,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: "#354C69",
-    backgroundColor: "#112036",
-    color: "#FFFFFF",
+    borderColor: palette.field,
+    backgroundColor: palette.paper,
+    color: palette.ink,
     fontSize: 17,
     paddingHorizontal: 17,
   },
@@ -3721,7 +3721,7 @@ const styles = createPolishedStyles({
   },
 
   selectedCustomerDetail: {
-    color: "#8FA2BA",
+    color: palette.muted,
     fontSize: 14,
     marginTop: 9,
   },
@@ -3742,13 +3742,13 @@ const styles = createPolishedStyles({
   },
 
   previewTitle: {
-    color: "#FFFFFF",
+    color: palette.ink,
     fontSize: 23,
     fontWeight: "800",
   },
 
   previewSubtitle: {
-    color: "#879AB3",
+    color: palette.muted,
     fontSize: 14,
     marginTop: 4,
   },
@@ -3759,11 +3759,11 @@ const styles = createPolishedStyles({
     borderRadius: 22,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#2868EA",
+    backgroundColor: palette.blue,
   },
 
   countBadgeText: {
-    color: "#FFFFFF",
+    color: palette.paper,
     fontSize: 17,
     fontWeight: "800",
   },
@@ -3779,7 +3779,7 @@ const styles = createPolishedStyles({
     overflow: "hidden",
     borderRadius: 18,
     borderWidth: 1,
-    borderColor: "#385675",
+    borderColor: palette.line,
     marginRight: "2%",
     marginBottom: 12,
   },
@@ -3811,13 +3811,13 @@ const styles = createPolishedStyles({
     justifyContent: "center",
     borderRadius: 24,
     borderWidth: 1,
-    borderColor: "#34577E",
-    backgroundColor: "#0D1B2E",
+    borderColor: palette.line,
+    backgroundColor: palette.paper,
     padding: 20,
   },
 
   processingTitle: {
-    color: "#FFFFFF",
+    color: palette.ink,
     fontSize: UI.pageTitle,
     fontWeight: "800",
     textAlign: "center",
@@ -3825,7 +3825,7 @@ const styles = createPolishedStyles({
   },
 
   processingMessageHeading: {
-    color: "#62B4FF",
+    color: palette.link,
     fontSize: 13,
     fontWeight: "800",
     textAlign: "center",
@@ -3833,7 +3833,7 @@ const styles = createPolishedStyles({
   },
 
   processingText: {
-    color: "#9EADC0",
+    color: palette.muted,
     fontSize: 16,
     lineHeight: 24,
     textAlign: "center",
@@ -3842,7 +3842,7 @@ const styles = createPolishedStyles({
   },
 
   processingNote: {
-    color: "#62B4FF",
+    color: palette.link,
     fontSize: 15,
     fontWeight: "800",
     textAlign: "center",
@@ -3854,14 +3854,14 @@ const styles = createPolishedStyles({
     height: 14,
     overflow: "hidden",
     borderRadius: 7,
-    backgroundColor: "#233A55",
+    backgroundColor: palette.line,
     marginTop: 16,
   },
 
   processingProgressFill: {
     height: "100%",
     borderRadius: 7,
-    backgroundColor: "#3B9DFF",
+    backgroundColor: palette.blue,
   },
 
   processingProgressLabels: {
@@ -3872,13 +3872,13 @@ const styles = createPolishedStyles({
   },
 
   processingProgressLabel: {
-    color: "#7188A4",
+    color: palette.muted,
     fontSize: 12,
     fontWeight: "700",
   },
 
   processingKeepOpenText: {
-    color: "#7F94AD",
+    color: palette.muted,
     fontSize: 12,
     lineHeight: 18,
     textAlign: "center",
@@ -3889,8 +3889,8 @@ const styles = createPolishedStyles({
     flexDirection: "row",
     borderRadius: UI.cardRadius,
     borderWidth: 1,
-    borderColor: "#7D3B4D",
-    backgroundColor: "#311A24",
+    borderColor: palette.dangerLine,
+    backgroundColor: palette.dangerBg,
     padding: UI.cardPadding,
   },
 
@@ -3899,8 +3899,8 @@ const styles = createPolishedStyles({
     height: 34,
     borderRadius: 17,
     overflow: "hidden",
-    color: "#FFFFFF",
-    backgroundColor: "#D74D71",
+    color: palette.paper,
+    backgroundColor: palette.danger,
     fontSize: 22,
     fontWeight: "900",
     textAlign: "center",
@@ -3913,12 +3913,12 @@ const styles = createPolishedStyles({
   },
 
   errorTitle: {
-    color: "#FFFFFF",
+    color: palette.ink,
     fontWeight: "800",
   },
 
   errorText: {
-    color: "#FFB5C5",
+    color: palette.danger,
     lineHeight: 21,
     marginTop: 5,
   },
@@ -3932,8 +3932,8 @@ const styles = createPolishedStyles({
     alignItems: "center",
     borderRadius: UI.cardRadius,
     borderWidth: 1,
-    borderColor: "#2A6B57",
-    backgroundColor: "#102A24",
+    borderColor: palette.line,
+    backgroundColor: palette.successBg,
     paddingHorizontal: 16,
     paddingVertical: 14,
   },
@@ -3944,12 +3944,12 @@ const styles = createPolishedStyles({
     borderRadius: 19,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#39D495",
+    backgroundColor: palette.successBg,
     marginRight: 12,
   },
 
   readySummaryCheckText: {
-    color: "#082018",
+    color: palette.success,
     fontSize: 20,
     fontWeight: "900",
   },
@@ -3959,13 +3959,13 @@ const styles = createPolishedStyles({
   },
 
   readySummaryTitle: {
-    color: "#FFFFFF",
+    color: palette.ink,
     fontSize: 18,
     fontWeight: "900",
   },
 
   readySummarySubtitle: {
-    color: "#9FC6B9",
+    color: palette.success,
     fontSize: 13,
     marginTop: 3,
   },
@@ -3976,8 +3976,8 @@ const styles = createPolishedStyles({
     alignItems: "center",
     borderRadius: UI.cardRadius,
     borderWidth: 1,
-    borderColor: "#286A58",
-    backgroundColor: "#102B29",
+    borderColor: palette.successLine,
+    backgroundColor: palette.successBg,
     paddingVertical: 12,
     paddingHorizontal: 12,
     marginBottom: 12,
@@ -3989,25 +3989,25 @@ const styles = createPolishedStyles({
     borderRadius: 16,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#3BD08B",
+    backgroundColor: palette.successBg,
   },
 
   completedIconText: {
-    color: "#06251B",
+    color: palette.success,
     fontSize: 20,
     fontWeight: "900",
   },
 
-  completedTitle: { color: "#FFFFFF", fontSize: 16, fontWeight: "700" },
-  completedText: { color: "#A6C3BC", fontSize: 13, lineHeight: 18, marginTop: 4 },
+  completedTitle: { color: palette.ink, fontSize: 16, fontWeight: "700" },
+  completedText: { color: palette.muted, fontSize: 13, lineHeight: 18, marginTop: 4 },
 
   aiDisclaimerCard: {
     flexDirection: "row",
     alignItems: "center",
     borderRadius: UI.cardRadius,
     borderWidth: 1,
-    borderColor: "#35506E",
-    backgroundColor: "#102033",
+    borderColor: palette.line,
+    backgroundColor: palette.paper,
     paddingHorizontal: 14,
     paddingVertical: 10,
     marginBottom: 16,
@@ -4018,8 +4018,8 @@ const styles = createPolishedStyles({
     height: 22,
     borderRadius: 11,
     overflow: "hidden",
-    color: "#D8E8FA",
-    backgroundColor: "#284968",
+    color: palette.ink,
+    backgroundColor: palette.paper,
     fontSize: 14,
     fontWeight: "800",
     textAlign: "center",
@@ -4029,7 +4029,7 @@ const styles = createPolishedStyles({
 
   aiDisclaimerText: {
     flex: 1,
-    color: "#AFC2D8",
+    color: palette.muted,
     fontSize: 13,
     lineHeight: 18,
   },
@@ -4038,14 +4038,14 @@ const styles = createPolishedStyles({
     flexDirection: "row",
     borderRadius: UI.cardRadius,
     borderWidth: 1,
-    borderColor: "#27705A",
-    backgroundColor: "#11362D",
+    borderColor: palette.successLine,
+    backgroundColor: palette.paper,
     padding: UI.cardPadding,
     marginBottom: 18,
   },
 
   emailSuccessIcon: {
-    color: "#62E0AC",
+    color: palette.muted,
     fontSize: 30,
     marginRight: 14,
   },
@@ -4055,13 +4055,13 @@ const styles = createPolishedStyles({
   },
 
   emailSuccessTitle: {
-    color: "#FFFFFF",
+    color: palette.ink,
     fontSize: 17,
     fontWeight: "800",
   },
 
   emailSuccessDescription: {
-    color: "#A5D9C7",
+    color: palette.success,
     lineHeight: 21,
     marginTop: 5,
   },
@@ -4069,8 +4069,8 @@ const styles = createPolishedStyles({
   reviewProgressCard: {
     borderRadius: UI.cardRadius,
     borderWidth: 1,
-    borderColor: "#2E4868",
-    backgroundColor: "#101E31",
+    borderColor: palette.line,
+    backgroundColor: palette.paper,
     padding: UI.cardPadding,
     marginBottom: 22,
   },
@@ -4082,13 +4082,13 @@ const styles = createPolishedStyles({
   },
 
   reviewProgressTitle: {
-    color: "#FFFFFF",
+    color: palette.ink,
     fontSize: 18,
     fontWeight: "800",
   },
 
   reviewProgressText: {
-    color: "#8FA2BA",
+    color: palette.muted,
     marginTop: 4,
   },
 
@@ -4096,34 +4096,34 @@ const styles = createPolishedStyles({
     borderRadius: 12,
     paddingHorizontal: 11,
     paddingVertical: 8,
-    backgroundColor: "#3C2C1F",
+    backgroundColor: palette.warningBg,
   },
 
   progressBadgeComplete: {
-    backgroundColor: "#183E33",
+    backgroundColor: palette.successBg,
   },
 
   progressBadgeText: {
-    color: "#FFC17C",
+    color: palette.warning,
     fontWeight: "900",
   },
 
   progressBadgeTextComplete: {
-    color: "#64DFA8",
+    color: palette.success,
   },
 
   progressTrack: {
     height: 10,
     overflow: "hidden",
     borderRadius: 5,
-    backgroundColor: "#263950",
+    backgroundColor: palette.line,
     marginTop: 16,
   },
 
   progressFill: {
     height: "100%",
     borderRadius: 5,
-    backgroundColor: "#3BD08B",
+    backgroundColor: palette.success,
   },
 
   reviewQuickActions: {
@@ -4136,12 +4136,12 @@ const styles = createPolishedStyles({
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: "#3B5E86",
-    backgroundColor: "#162B45",
+    borderColor: palette.line,
+    backgroundColor: palette.tint,
   },
 
   jumpButtonText: {
-    color: "#8EC8FF",
+    color: palette.link,
     fontWeight: "800",
   },
 
@@ -4150,17 +4150,17 @@ const styles = createPolishedStyles({
     borderRadius: UI.cardRadius,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#1D4F44",
+    backgroundColor: palette.successBg,
     marginTop: 10,
   },
 
   confirmAllButtonText: {
-    color: "#72E1B2",
+    color: palette.success,
     fontWeight: "800",
   },
 
   resultsSubtitle: {
-    color: "#8295AE",
+    color: palette.muted,
     fontSize: 13,
     marginTop: 3,
   },
@@ -4169,9 +4169,9 @@ const styles = createPolishedStyles({
     flexDirection: "row",
     borderRadius: 12,
     padding: 3,
-    backgroundColor: "#17263A",
+    backgroundColor: palette.subtle,
     borderWidth: 1,
-    borderColor: "#2B405B",
+    borderColor: palette.line,
   },
 
   reviewModeOption: {
@@ -4183,17 +4183,17 @@ const styles = createPolishedStyles({
   },
 
   reviewModeOptionActive: {
-    backgroundColor: "#2E6DEA",
+    backgroundColor: palette.blue,
   },
 
   reviewModeText: {
-    color: "#91A2B8",
+    color: palette.muted,
     fontSize: 12,
     fontWeight: "800",
   },
 
   reviewModeTextActive: {
-    color: "#FFFFFF",
+    color: palette.paper,
   },
 
   areaReviewSection: {
@@ -4204,8 +4204,8 @@ const styles = createPolishedStyles({
     minHeight: 68,
     borderRadius: 17,
     borderWidth: 1,
-    borderColor: "#315378",
-    backgroundColor: "#14263C",
+    borderColor: palette.line,
+    backgroundColor: palette.tint,
     paddingHorizontal: 15,
     paddingVertical: 12,
     flexDirection: "row",
@@ -4226,12 +4226,12 @@ const styles = createPolishedStyles({
     borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#1E4772",
+    backgroundColor: palette.tint,
     marginRight: 11,
   },
 
   areaIconText: {
-    color: "#8BC6FF",
+    color: palette.link,
     fontSize: 20,
     fontWeight: "800",
   },
@@ -4241,19 +4241,19 @@ const styles = createPolishedStyles({
   },
 
   areaReviewTitle: {
-    color: "#FFFFFF",
+    color: palette.ink,
     fontSize: 18,
     fontWeight: "800",
   },
 
   areaReviewMeta: {
-    color: "#8EA1B9",
+    color: palette.muted,
     fontSize: 12,
     marginTop: 3,
   },
 
   areaChevron: {
-    color: "#8EC8FF",
+    color: palette.link,
     fontSize: 24,
     fontWeight: "500",
     marginLeft: 12,
@@ -4273,7 +4273,7 @@ const styles = createPolishedStyles({
   },
 
   resultsTitle: {
-    color: "#FFFFFF",
+    color: palette.ink,
     fontSize: 25,
     fontWeight: "800",
   },
@@ -4284,30 +4284,30 @@ const styles = createPolishedStyles({
     borderRadius: 21,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#2E6DEA",
+    backgroundColor: palette.blue,
   },
 
   resultCountText: {
-    color: "#FFFFFF",
+    color: palette.paper,
     fontWeight: "800",
   },
 
   resultCard: {
     borderRadius: UI.cardRadius,
     borderWidth: 1,
-    borderColor: "#2E4562",
-    backgroundColor: "#111E31",
+    borderColor: palette.line,
+    backgroundColor: palette.paper,
     padding: UI.cardPadding,
     marginBottom: 16,
   },
 
   resultCardNeedsReview: {
-    borderColor: "#A66D2F",
-    backgroundColor: "#171F2D",
+    borderColor: palette.warningLine,
+    backgroundColor: palette.paper,
   },
 
   resultCardConfirmed: {
-    borderColor: "#266C58",
+    borderColor: palette.line,
   },
 
   resultCardHeader: {
@@ -4315,7 +4315,7 @@ const styles = createPolishedStyles({
     alignItems: "center",
     paddingBottom: 16,
     borderBottomWidth: 1,
-    borderBottomColor: "#283D58",
+    borderBottomColor: palette.line,
   },
 
   resultNumber: {
@@ -4324,12 +4324,12 @@ const styles = createPolishedStyles({
     borderRadius: 22,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#2D6DEB",
+    backgroundColor: palette.blue,
     marginRight: 12,
   },
 
   resultNumberText: {
-    color: "#FFFFFF",
+    color: palette.paper,
     fontWeight: "800",
   },
 
@@ -4339,13 +4339,13 @@ const styles = createPolishedStyles({
   },
 
   resultCardTitle: {
-    color: "#FFFFFF",
+    color: palette.ink,
     fontSize: 18,
     fontWeight: "800",
   },
 
   resultPhotoName: {
-    color: "#8295AE",
+    color: palette.muted,
     fontSize: 12,
     marginTop: 4,
   },
@@ -4358,12 +4358,12 @@ const styles = createPolishedStyles({
     borderRadius: 8,
     paddingHorizontal: 8,
     paddingVertical: 5,
-    backgroundColor: "#183D62",
+    backgroundColor: palette.tint,
     marginBottom: 5,
   },
 
   editedBadgeText: {
-    color: "#72BAFF",
+    color: palette.link,
     fontSize: 12,
     fontWeight: "900",
   },
@@ -4375,11 +4375,11 @@ const styles = createPolishedStyles({
   },
 
   reviewBadgeNeeded: {
-    backgroundColor: "#4B2C1E",
+    backgroundColor: palette.warningBg,
   },
 
   reviewBadgeReady: {
-    backgroundColor: "#183E33",
+    backgroundColor: palette.successBg,
   },
 
   reviewBadgeText: {
@@ -4388,25 +4388,25 @@ const styles = createPolishedStyles({
   },
 
   reviewBadgeTextNeeded: {
-    color: "#FFB374",
+    color: palette.warning,
   },
 
   reviewBadgeTextReady: {
-    color: "#66E0AA",
+    color: palette.success,
   },
 
   reviewReasonCard: {
     borderRadius: UI.cardRadius,
     borderWidth: 1,
-    borderColor: "#76502D",
-    backgroundColor: "#2B2118",
+    borderColor: palette.warningLine,
+    backgroundColor: palette.warningBg,
     padding: UI.cardPadding,
     marginTop: 16,
     marginBottom: 4,
   },
 
   reviewReasonTitle: {
-    color: "#FFD09B",
+    color: palette.warning,
     fontSize: 14,
     fontWeight: "900",
     marginBottom: 8,
@@ -4419,7 +4419,7 @@ const styles = createPolishedStyles({
   },
 
   reviewReasonBullet: {
-    color: "#FFB374",
+    color: palette.warning,
     fontSize: 18,
     lineHeight: 20,
     marginRight: 8,
@@ -4427,7 +4427,7 @@ const styles = createPolishedStyles({
 
   reviewReasonText: {
     flex: 1,
-    color: "#F4C79C",
+    color: palette.warning,
     fontSize: 14,
     lineHeight: 20,
   },
@@ -4435,18 +4435,18 @@ const styles = createPolishedStyles({
   resultField: {
     paddingVertical: 13,
     borderBottomWidth: 1,
-    borderBottomColor: "#263A53",
+    borderBottomColor: palette.field,
   },
 
   resultFieldLabel: {
-    color: "#7F94AF",
+    color: palette.muted,
     fontSize: 12,
     fontWeight: "800",
     textTransform: "uppercase",
   },
 
   resultFieldValue: {
-    color: "#FFFFFF",
+    color: palette.ink,
     fontSize: 16,
     lineHeight: 23,
     fontWeight: "600",
@@ -4454,7 +4454,7 @@ const styles = createPolishedStyles({
   },
 
   missingValue: {
-    color: "#657991",
+    color: palette.muted,
     fontStyle: "italic",
   },
 
@@ -4468,7 +4468,7 @@ const styles = createPolishedStyles({
   },
 
   confidenceValue: {
-    color: "#66B7FF",
+    color: palette.link,
     fontWeight: "800",
   },
 
@@ -4476,13 +4476,13 @@ const styles = createPolishedStyles({
     height: 9,
     borderRadius: 5,
     overflow: "hidden",
-    backgroundColor: "#263A52",
+    backgroundColor: palette.line,
     marginTop: 10,
   },
 
   confidenceFill: {
     height: "100%",
-    backgroundColor: "#3484F5",
+    backgroundColor: palette.blue,
   },
 
   resultActionsRow: {
@@ -4497,13 +4497,13 @@ const styles = createPolishedStyles({
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: "#3B5F82",
-    backgroundColor: "#15283E",
+    borderColor: palette.line,
+    backgroundColor: palette.tint,
     marginRight: 8,
   },
 
   photoButtonText: {
-    color: "#A9D3FF",
+    color: palette.link,
     fontSize: 12,
     fontWeight: "900",
   },
@@ -4514,12 +4514,12 @@ const styles = createPolishedStyles({
     borderRadius: UI.cardRadius,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#2C67E5",
+    backgroundColor: palette.blue,
     marginRight: 8,
   },
 
   editButtonText: {
-    color: "#FFFFFF",
+    color: palette.paper,
     fontSize: 12,
     fontWeight: "800",
   },
@@ -4531,23 +4531,23 @@ const styles = createPolishedStyles({
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: "#2E7A63",
-    backgroundColor: "#17382F",
+    borderColor: palette.line,
+    backgroundColor: palette.successBg,
   },
 
   confirmButtonText: {
-    color: "#70DEAD",
+    color: palette.success,
     fontSize: 12,
     fontWeight: "800",
   },
 
   unconfirmButton: {minHeight: 44,
-    borderColor: "#6B4B32",
-    backgroundColor: "#32261D",
+    borderColor: palette.line,
+    backgroundColor: palette.warningBg,
   },
 
   unconfirmButtonText: {
-    color: "#E8B781",
+    color: palette.warning,
   },
 
   compactReviewStatus: {
@@ -4561,13 +4561,13 @@ const styles = createPolishedStyles({
   },
 
   compactReviewTitle: {
-    color: "#FFFFFF",
+    color: palette.ink,
     fontSize: 12,
     fontWeight: "900",
   },
 
   compactReviewCount: {
-    color: "#94A8C0",
+    color: palette.muted,
     fontSize: 12,
     fontWeight: "700",
   },
@@ -4576,14 +4576,14 @@ const styles = createPolishedStyles({
     height: 4,
     overflow: "hidden",
     borderRadius: 2,
-    backgroundColor: "#263950",
+    backgroundColor: palette.line,
     marginTop: 6,
   },
 
   compactProgressFill: {
     height: "100%",
     borderRadius: 2,
-    backgroundColor: "#3BD08B",
+    backgroundColor: palette.success,
   },
 
   footer: {
@@ -4596,15 +4596,15 @@ const styles = createPolishedStyles({
     paddingHorizontal: UI.screenPadding,
     paddingTop: 10,
     borderTopWidth: 1,
-    borderTopColor: "#26384E",
-    backgroundColor: "#091321",
+    borderTopColor: palette.line,
+    backgroundColor: palette.paper,
   },
 
   finalizeCard: {
     borderRadius: UI.cardRadius,
     borderWidth: 1,
-    borderColor: "#29445F",
-    backgroundColor: "#122033",
+    borderColor: palette.line,
+    backgroundColor: palette.paper,
     padding: 12,
   },
 
@@ -4621,13 +4621,13 @@ const styles = createPolishedStyles({
   },
 
   finalizeTitle: {
-    color: "#FFFFFF",
+    color: palette.ink,
     fontSize: 15,
     fontWeight: "900",
   },
 
   finalizeSubtitle: {
-    color: "#8296AE",
+    color: palette.muted,
     fontSize: 12,
     marginTop: 2,
   },
@@ -4635,14 +4635,14 @@ const styles = createPolishedStyles({
   readyBadge: {
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: "#28785A",
-    backgroundColor: "#15392D",
+    borderColor: palette.line,
+    backgroundColor: palette.successBg,
     paddingHorizontal: 9,
     paddingVertical: 4,
   },
 
   readyBadgeText: {
-    color: "#7DE2B3",
+    color: palette.success,
     fontSize: 12,
     fontWeight: "900",
   },
@@ -4652,12 +4652,12 @@ const styles = createPolishedStyles({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 12,
-    backgroundColor: "#176347",
+    backgroundColor: palette.success,
     marginBottom: 14,
   },
 
   viewReportButtonText: {
-    color: "#FFFFFF",
+    color: palette.paper,
     fontSize: 14,
     fontWeight: "900",
   },
@@ -4671,11 +4671,11 @@ const styles = createPolishedStyles({
   reportChoiceLine: {
     flex: 1,
     height: 1,
-    backgroundColor: "#29445F",
+    backgroundColor: palette.line,
   },
 
   reportChoiceText: {
-    color: "#8296AE",
+    color: palette.muted,
     fontSize: 12,
     fontWeight: "900",
     marginHorizontal: 9,
@@ -4692,22 +4692,22 @@ const styles = createPolishedStyles({
     justifyContent: "center",
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#36506E",
-    backgroundColor: "#112036",
+    borderColor: palette.field,
+    backgroundColor: palette.paper,
     paddingHorizontal: 12,
     paddingVertical: 6,
     marginRight: 9,
   },
 
   reportRecipientLabel: {
-    color: "#6F86A2",
+    color: palette.muted,
     fontSize: 12,
     fontWeight: "900",
     letterSpacing: 0.6,
   },
 
   reportRecipientEmail: {
-    color: "#FFFFFF",
+    color: palette.ink,
     fontSize: 12,
     fontWeight: "800",
     marginTop: 2,
@@ -4719,12 +4719,12 @@ const styles = createPolishedStyles({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 12,
-    backgroundColor: "#2D6DEB",
+    backgroundColor: palette.blue,
     paddingHorizontal: 16,
   },
 
   compactFinalizeButtonText: {
-    color: "#FFFFFF",
+    color: palette.paper,
     fontSize: 14,
     fontWeight: "900",
   },
@@ -4732,8 +4732,8 @@ const styles = createPolishedStyles({
   completionActionsCard: {
     borderRadius: UI.cardRadius,
     borderWidth: 1,
-    borderColor: "#285D4B",
-    backgroundColor: "#102A24",
+    borderColor: palette.line,
+    backgroundColor: palette.successBg,
     padding: UI.cardPadding,
   },
 
@@ -4749,12 +4749,12 @@ const styles = createPolishedStyles({
     borderRadius: 21,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#1B6B4E",
+    backgroundColor: palette.success,
     marginRight: 12,
   },
 
   completionCheckText: {
-    color: "#FFFFFF",
+    color: palette.paper,
     fontSize: 22,
     fontWeight: "900",
   },
@@ -4764,13 +4764,13 @@ const styles = createPolishedStyles({
   },
 
   completionActionsTitle: {
-    color: "#FFFFFF",
+    color: palette.ink,
     fontSize: 18,
     fontWeight: "900",
   },
 
   completionActionsSubtitle: {
-    color: "#9CCBB9",
+    color: palette.success,
     fontSize: 12,
     marginTop: 3,
   },
@@ -4780,11 +4780,11 @@ const styles = createPolishedStyles({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: UI.cardRadius,
-    backgroundColor: "#176347",
+    backgroundColor: palette.success,
   },
 
   completionViewButtonText: {
-    color: "#FFFFFF",
+    color: palette.paper,
     fontSize: 15,
     fontWeight: "900",
   },
@@ -4801,8 +4801,8 @@ const styles = createPolishedStyles({
     justifyContent: "center",
     borderRadius: 13,
     borderWidth: 1,
-    borderColor: "#365B52",
-    backgroundColor: "#0E201D",
+    borderColor: palette.field,
+    backgroundColor: palette.paper,
     paddingHorizontal: 12,
     paddingVertical: 6,
     marginRight: 9,
@@ -4814,12 +4814,12 @@ const styles = createPolishedStyles({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: UI.cardRadius,
-    backgroundColor: "#2D6DEB",
+    backgroundColor: palette.blue,
     paddingHorizontal: 14,
   },
 
   completionEmailButtonText: {
-    color: "#FFFFFF",
+    color: palette.paper,
     fontSize: 13,
     fontWeight: "900",
   },
@@ -4830,13 +4830,13 @@ const styles = createPolishedStyles({
     justifyContent: "center",
     borderRadius: UI.cardRadius,
     borderWidth: 1,
-    borderColor: "#466D63",
-    backgroundColor: "#17342D",
+    borderColor: palette.line,
+    backgroundColor: palette.successBg,
     marginTop: 10,
   },
 
   completionDoneButtonText: {
-    color: "#DDF9EE",
+    color: palette.success,
     fontSize: 15,
     fontWeight: "900",
   },
@@ -4846,15 +4846,15 @@ const styles = createPolishedStyles({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: UI.cardRadius,
-    backgroundColor: "#2D6DEB",
+    backgroundColor: palette.blue,
   },
 
   primaryButtonDisabled: {
-    backgroundColor: "#1B2D44",
+    backgroundColor: palette.muted,
   },
 
   primaryButtonText: {
-    color: "#FFFFFF",
+    color: palette.paper,
     fontSize: 16,
     fontWeight: "800",
   },
@@ -4869,7 +4869,7 @@ const styles = createPolishedStyles({
   },
 
   discardButtonText: {
-    color: "#EF98A3",
+    color: palette.danger,
     fontSize: 13,
     fontWeight: "800",
     textAlign: "center",
@@ -4881,12 +4881,12 @@ const styles = createPolishedStyles({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: UI.cardRadius,
-    backgroundColor: "#176347",
+    backgroundColor: palette.successBg,
     marginTop: 11,
   },
 
   correctedButtonText: {
-    color: "#8EF0C5",
+    color: palette.success,
     fontSize: 14,
     fontWeight: "800",
   },
@@ -4897,13 +4897,13 @@ const styles = createPolishedStyles({
     justifyContent: "center",
     borderRadius: UI.cardRadius,
     borderWidth: 1,
-    borderColor: "#38516F",
-    backgroundColor: "#132238",
+    borderColor: palette.line,
+    backgroundColor: palette.tint,
     marginTop: 11,
   },
 
   secondaryButtonText: {
-    color: "#B9C8DA",
+    color: palette.muted,
     fontSize: 14,
     fontWeight: "800",
   },
@@ -4922,20 +4922,20 @@ const styles = createPolishedStyles({
     minHeight: UI.controlHeight,
     borderRadius: UI.cardRadius,
     borderWidth: 1,
-    borderColor: "#31547D",
-    backgroundColor: "#17283D",
+    borderColor: palette.line,
+    backgroundColor: palette.tint,
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 16,
   },
   finishWithReviewButtonText: {
-    color: "#93C5FD",
+    color: palette.link,
     fontSize: 14,
     fontWeight: "900",
     textAlign: "center",
   },
   footerNote: {
-    color: "#71849D",
+    color: palette.muted,
     fontSize: 12,
     lineHeight: 18,
     textAlign: "center",
@@ -5019,7 +5019,7 @@ const styles = createPolishedStyles({
 
   modalSafeArea: {
     flex: 1,
-    backgroundColor: "#091321",
+    backgroundColor: palette.canvas,
   },
 
   modalScreen: {
@@ -5033,7 +5033,7 @@ const styles = createPolishedStyles({
     justifyContent: "space-between",
     paddingHorizontal: 18,
     borderBottomWidth: 1,
-    borderBottomColor: "#223650",
+    borderBottomColor: palette.line,
   },
 
   modalCancelButton: {
@@ -5042,11 +5042,11 @@ const styles = createPolishedStyles({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 12,
-    backgroundColor: "#182A40",
+    backgroundColor: palette.tint,
   },
 
   modalCancelButtonText: {
-    color: "#AFC1D5",
+    color: palette.muted,
     fontWeight: "800",
   },
 
@@ -5054,7 +5054,7 @@ const styles = createPolishedStyles({
     flex: 1,
     textAlign: "center",
     marginHorizontal: 8,
-    color: "#FFFFFF",
+    color: palette.ink,
     fontSize: 18,
     fontWeight: "800",
   },
@@ -5076,20 +5076,20 @@ const styles = createPolishedStyles({
   modalIntroCard: {
     borderRadius: UI.cardRadius,
     borderWidth: 1,
-    borderColor: "#2F4969",
-    backgroundColor: "#102039",
+    borderColor: palette.line,
+    backgroundColor: palette.paper,
     padding: UI.cardPadding,
     marginBottom: 20,
   },
 
   modalIntroTitle: {
-    color: "#FFFFFF",
+    color: palette.ink,
     fontSize: 21,
     fontWeight: "800",
   },
 
   modalIntroText: {
-    color: "#9FB0C4",
+    color: palette.muted,
     lineHeight: 21,
     marginTop: 7,
   },
@@ -5099,7 +5099,7 @@ const styles = createPolishedStyles({
   },
 
   editFieldLabel: {
-    color: "#A8B8CA",
+    color: palette.muted,
     fontSize: 13,
     fontWeight: "800",
     textTransform: "uppercase",
@@ -5110,9 +5110,9 @@ const styles = createPolishedStyles({
     minHeight: 55,
     borderRadius: 15,
     borderWidth: 1,
-    borderColor: "#344E6D",
-    backgroundColor: "#111F33",
-    color: "#FFFFFF",
+    borderColor: palette.field,
+    backgroundColor: palette.paper,
+    color: palette.ink,
     fontSize: 16,
     paddingHorizontal: 15,
   },
@@ -5128,12 +5128,12 @@ const styles = createPolishedStyles({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: UI.cardRadius,
-    backgroundColor: "#2D6DEB",
+    backgroundColor: palette.blue,
     marginTop: 6,
   },
 
   saveChangesButtonText: {
-    color: "#FFFFFF",
+    color: palette.paper,
     fontSize: 16,
     fontWeight: "800",
   },
@@ -5144,13 +5144,13 @@ const styles = createPolishedStyles({
     justifyContent: "center",
     borderRadius: UI.cardRadius,
     borderWidth: 1,
-    borderColor: "#8A4141",
-    backgroundColor: "#2B171A",
+    borderColor: palette.dangerLine,
+    backgroundColor: palette.dangerBg,
     marginTop: 12,
   },
 
   removeResultButtonText: {
-    color: "#FF9A9A",
+    color: palette.danger,
     fontSize: 15,
     fontWeight: "900",
   },

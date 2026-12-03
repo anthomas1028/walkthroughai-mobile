@@ -1,3 +1,4 @@
+import { palette } from "../constants/workspace";
 import {useCallback, useEffect, useRef, useState} from 'react';
 import {Pressable, StyleSheet, Text, View} from 'react-native';
 import {apiFetch, API_BASE_URL} from '../lib/api';
@@ -79,9 +80,9 @@ export function ReportCatalogLookup({walkthroughId, refresh}: {walkthroughId:num
 }
 
 const styles=StyleSheet.create({
-  panel:{gap:6,padding:16,backgroundColor:'#173342',borderColor:'#327180',borderWidth:1,borderRadius:12},
-  title:{fontSize:18,fontWeight:'700',color:'#F0FAFC'},primary:{fontSize:16,color:'#F0FAFC'},
-  detail:{fontSize:14,lineHeight:20,color:'#C0D1DB'},button:{alignSelf:'flex-start',minHeight:44,
-    justifyContent:'center',paddingHorizontal:14,backgroundColor:'#115669',borderRadius:8,marginTop:4},
-  buttonText:{color:'white',fontWeight:'700'},
+  panel:{gap:6,padding:16,backgroundColor:palette.paper,borderColor:palette.line,borderWidth:1,borderRadius:12},
+  title:{fontSize:18,fontWeight:'700',color:palette.ink},primary:{fontSize:16,color:palette.ink},
+  detail:{fontSize:14,lineHeight:20,color:palette.muted},button:{alignSelf:'flex-start',minHeight:44,
+    justifyContent:'center',paddingHorizontal:14,backgroundColor:palette.blue,borderRadius:8,marginTop:4},
+  buttonText:{color:palette.paper,fontWeight:'700'},
 });

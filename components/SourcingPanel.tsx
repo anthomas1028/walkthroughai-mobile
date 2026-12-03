@@ -1,9 +1,10 @@
+import { palette } from "../constants/workspace";
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, Text, TextInput, View } from 'react-native';
 import { apiFetch, API_BASE_URL } from '../lib/api';
 import { SourcingProposal, SourcingState } from '../lib/sourcing';
 
-const action = { padding: 13, minHeight: 46, backgroundColor: '#244C68', borderRadius: 10, marginTop: 8 };
+const action = { padding: 13, minHeight: 46, backgroundColor: palette.blue, borderRadius: 10, marginTop: 8 };
 export function SourcingPanel({ saved, jobId, photo, existingFastenal, initialManufacturer, initialManufacturerPartNumber, blocked, onState, onSelected, onBusy, onClear }: {
   initialManufacturer?: string; initialManufacturerPartNumber?: string; saved?: SourcingState; jobId: string; photo: string; existingFastenal: string; blocked: boolean;
   onState: (value: SourcingState) => Promise<void>; onSelected: (value: SourcingState, proposal: SourcingProposal) => Promise<void>; onClear: () => Promise<void>; onBusy: (busy: boolean) => void;
@@ -65,38 +66,38 @@ export function SourcingPanel({ saved, jobId, photo, existingFastenal, initialMa
   }
   const disabled=busy || blocked || !allowed;
   if (!allowed) return null;
-  return <View style={{borderWidth:1,borderColor:'#315474',borderRadius:12,padding:14,marginVertical:12}}>
-    <Text style={{color:'#E2E8F0',fontSize:18,fontWeight:'700'}}>Find Fastenal alternatives · Test</Text>
-    <Text style={{color:'#CBD5E1',marginTop:6}}>Search any manufacturer and part number against public Fastenal listings, or start from a Grainger item. Coverage depends on published evidence. Every selection needs employee review.</Text>
-    {!allowed && <Text style={{color:'#FBBF24',marginTop:8}}>Sourcing must be enabled for this test account before searching.</Text>}
-    <View style={{flexDirection:'row',gap:8}}>{(['manufacturer','grainger'] as const).map(mode=><Pressable key={mode} accessibilityRole="radio" accessibilityState={{selected:kind===mode}} disabled={busy || blocked} style={action} onPress={()=>{setKind(mode);setNumber('');}}><Text style={{color:'white'}}>{mode==='manufacturer'?'Manufacturer part':'Grainger item'}</Text></Pressable>)}</View>
-    {kind==='manufacturer' && <><Text style={{color:'#CBD5E1',marginTop:12}}>Manufacturer / brand as printed</Text><TextInput accessibilityLabel="Manufacturer" editable={!busy && !blocked} value={manufacturer} autoCorrect={false} maxLength={120} onChangeText={setManufacturer} placeholder="Any manufacturer name" placeholderTextColor="#94A3B8" style={{color:'white',padding:12,borderWidth:1,borderColor:'#55718C'}}/></>}
-    <Text style={{color:'#CBD5E1',marginTop:12}}>{kind==='manufacturer'?'Manufacturer part number (preserve punctuation)':'Grainger item number'}</Text>
-    <TextInput accessibilityLabel={kind==='manufacturer'?'Manufacturer part number':'Grainger item number'} editable={!busy && !blocked} value={number} autoCapitalize="none" autoCorrect={false} maxLength={kind==='manufacturer'?100:40} onChangeText={setNumber} placeholder="Part number from label" placeholderTextColor="#94A3B8" style={{color:'white',padding:12,borderColor:'#55718C',borderWidth:1,borderRadius:8,marginTop:6}}/>
-    <Pressable accessibilityRole="button" disabled={disabled} style={[action,disabled && {opacity:.4}]} onPress={()=>void lookup(false)}><Text style={{color:'white'}}>Find alternatives</Text></Pressable>
-    {saved && proposal?.status!=='complete' && <Pressable accessibilityRole="button" disabled={disabled} style={action} onPress={()=>{setNumber(saved.sourceNumber);void lookup(true);}}><Text style={{color:'white'}}>Resume saved lookup</Text></Pressable>}
-    {busy && <View><ActivityIndicator/><Text accessibilityLiveRegion="polite" style={{color:'#CBD5E1'}}>Researching this item only. Your inventory is unchanged.</Text></View>}
-    {!!error && <Text accessibilityLiveRegion="polite" style={{color:'#FCA5A5',marginTop:8}}>{error}</Text>}
-    {saved && <Pressable accessibilityRole="button" disabled={busy || blocked} style={action} onPress={()=>{ void onClear().catch(()=>setError('Could not clear this selection.')); }}><Text style={{color:'#FBBF24'}}>{proposal?.selection ? 'Undo sourcing selection' : 'Clear sourcing lookup'}</Text></Pressable>}
+  return <View style={{borderWidth:1,borderColor:palette.line,borderRadius:12,padding:14,marginVertical:12}}>
+    <Text style={{color:palette.ink,fontSize:18,fontWeight:'700'}}>Find Fastenal alternatives · Test</Text>
+    <Text style={{color:palette.ink,marginTop:6}}>Search any manufacturer and part number against public Fastenal listings, or start from a Grainger item. Coverage depends on published evidence. Every selection needs employee review.</Text>
+    {!allowed && <Text style={{color:palette.warning,marginTop:8}}>Sourcing must be enabled for this test account before searching.</Text>}
+    <View style={{flexDirection:'row',gap:8}}>{(['manufacturer','grainger'] as const).map(mode=><Pressable key={mode} accessibilityRole="radio" accessibilityState={{selected:kind===mode}} disabled={busy || blocked} style={[action,{flex:1,backgroundColor:kind===mode?palette.blue:palette.tint}]} onPress={()=>{setKind(mode);setNumber('');}}><Text style={{color:kind===mode?palette.paper:palette.link}}>{mode==='manufacturer'?'Manufacturer part':'Grainger item'}</Text></Pressable>)}</View>
+    {kind==='manufacturer' && <><Text style={{color:palette.ink,marginTop:12}}>Manufacturer / brand as printed</Text><TextInput accessibilityLabel="Manufacturer" editable={!busy && !blocked} value={manufacturer} autoCorrect={false} maxLength={120} onChangeText={setManufacturer} placeholder="Any manufacturer name" placeholderTextColor={palette.faint} style={{color:palette.ink,padding:12,borderWidth:1,borderColor:palette.line}}/></>}
+    <Text style={{color:palette.ink,marginTop:12}}>{kind==='manufacturer'?'Manufacturer part number (preserve punctuation)':'Grainger item number'}</Text>
+    <TextInput accessibilityLabel={kind==='manufacturer'?'Manufacturer part number':'Grainger item number'} editable={!busy && !blocked} value={number} autoCapitalize="none" autoCorrect={false} maxLength={kind==='manufacturer'?100:40} onChangeText={setNumber} placeholder="Part number from label" placeholderTextColor={palette.faint} style={{color:palette.ink,padding:12,borderColor:palette.line,borderWidth:1,borderRadius:8,marginTop:6}}/>
+    <Pressable accessibilityRole="button" disabled={disabled} style={[action,disabled && {opacity:.4}]} onPress={()=>void lookup(false)}><Text style={{color:palette.paper}}>Find alternatives</Text></Pressable>
+    {saved && proposal?.status!=='complete' && <Pressable accessibilityRole="button" disabled={disabled} style={action} onPress={()=>{setNumber(saved.sourceNumber);void lookup(true);}}><Text style={{color:palette.paper}}>Resume saved lookup</Text></Pressable>}
+    {busy && <View><ActivityIndicator/><Text accessibilityLiveRegion="polite" style={{color:palette.ink}}>Researching this item only. Your inventory is unchanged.</Text></View>}
+    {!!error && <Text accessibilityLiveRegion="polite" style={{color:palette.danger,marginTop:8}}>{error}</Text>}
+    {saved && <Pressable accessibilityRole="button" disabled={busy || blocked} style={[action,{backgroundColor:palette.warningBg}]} onPress={()=>{ void onClear().catch(()=>setError('Could not clear this selection.')); }}><Text style={{color:palette.warning}}>{proposal?.selection ? 'Undo sourcing selection' : 'Clear sourcing lookup'}</Text></Pressable>}
     {proposal?.status==='complete' && <>
-      <Text style={{color:'#94A3B8',marginTop:12}}>{proposal.source_kind==='manufacturer' ? proposal.source_manufacturer : 'Grainger'} {proposal.source_number} · Checked {proposal.checked_at ? new Date(proposal.checked_at).toLocaleString() : 'unknown'}</Text>
-      {proposal.source ? <><Text selectable style={{color:'white',marginTop:8}}>{proposal.source.brand} · {proposal.source.description}</Text><Pressable accessibilityRole="link" style={action} onPress={()=>link(proposal.source!.url)}><Text style={{color:'#BFDBFE'}}>View verified source listing</Text></Pressable></> : <Text style={{color:'#FBBF24'}}>No verified source item found. Nothing will be assigned.</Text>}
-      {proposal.source && !proposal.candidates.length && <Text style={{color:'#FBBF24',marginTop:8}}>No supported Fastenal candidate found. Keep the original item for sourcing follow-up.</Text>}
+      <Text style={{color:palette.muted,marginTop:12}}>{proposal.source_kind==='manufacturer' ? proposal.source_manufacturer : 'Grainger'} {proposal.source_number} · Checked {proposal.checked_at ? new Date(proposal.checked_at).toLocaleString() : 'unknown'}</Text>
+      {proposal.source ? <><Text selectable style={{color:palette.ink,marginTop:8}}>{proposal.source.brand} · {proposal.source.description}</Text><Pressable accessibilityRole="link" style={[action,{backgroundColor:palette.tint}]} onPress={()=>link(proposal.source!.url)}><Text style={{color:palette.link}}>View verified source listing</Text></Pressable></> : <Text style={{color:palette.warning}}>No verified source item found. Nothing will be assigned.</Text>}
+      {proposal.source && !proposal.candidates.length && <Text style={{color:palette.warning,marginTop:8}}>No supported Fastenal candidate found. Keep the original item for sourcing follow-up.</Text>}
       {proposal.candidates.map((candidate,index)=>{
         const conflict=Boolean(existingFastenal && existingFastenal!==candidate.sku);
         const selected=proposal.selection?.candidate_index===index;
         const canSelect=!disabled && (!candidate.requires_acknowledgement || ack===index) && (!conflict || replace===index);
-        return <View key={candidate.sku} style={{marginTop:16,borderTopWidth:1,borderColor:'#315474',paddingTop:12}}>
-          <Text selectable style={{color:'white',fontWeight:'700'}}>Fastenal {candidate.sku} · {candidate.brand}</Text>
-          <Text style={{color:'#FBBF24',marginVertical:6}}>{candidate.match_type==='same_manufacturer_product'?'Same manufacturer/product candidate · review required':'Suggested substitute · review required'}</Text>
-          <Text selectable style={{color:'#CBD5E1'}}>{candidate.description}</Text>
-          <Text style={{color:'#94A3B8',marginTop:6}}>Manufacturer number: {candidate.manufacturer_part_number || 'Not established'}</Text>
-          {candidate.comparisons.map(row=><View key={row.attribute} style={{paddingVertical:7,borderBottomWidth:1,borderBottomColor:'#23364B'}}><Text style={{color:row.status==='matches'?'#A7F3D0':'#FBBF24'}}>{row.attribute.replace(/_/g,' ')} · {row.status}{row.required?' · key specification':''}</Text><Text selectable style={{color:'#CBD5E1'}}>Source: {row.source || 'Unknown'}{'\n'}Fastenal: {row.candidate || 'Unknown'}</Text></View>)}
-          <Pressable accessibilityRole="link" style={action} onPress={()=>link(candidate.url)}><Text style={{color:'#BFDBFE'}}>View Fastenal listing</Text></Pressable>
-          {candidate.requires_acknowledgement && <Pressable accessibilityRole="checkbox" accessibilityState={{checked:ack===index}} disabled={disabled} style={action} onPress={()=>setAck(ack===index?null:index)}><Text style={{color:'white'}}>{ack===index?'☑':'☐'} I reviewed the differences and missing specifications.</Text></Pressable>}
-          {conflict && <Pressable accessibilityRole="checkbox" accessibilityState={{checked:replace===index}} disabled={disabled} style={action} onPress={()=>setReplace(replace===index?null:index)}><Text style={{color:'#FBBF24'}}>{replace===index?'☑':'☐'} Replace existing Fastenal number {existingFastenal} with {candidate.sku}.</Text></Pressable>}
-          <Pressable accessibilityRole="button" disabled={!canSelect} style={[action,!canSelect && {opacity:.4}]} onPress={()=>void select(index)}><Text style={{color:'white'}}>Approve this sourcing selection</Text></Pressable>
-          {selected && <Text style={{color:'#A7F3D0',marginTop:8}}>Selected by employee · {proposal.selection?.reviewed_at}. Save the item to retain this selection.</Text>}
+        return <View key={candidate.sku} style={{marginTop:16,borderTopWidth:1,borderColor:palette.line,paddingTop:12}}>
+          <Text selectable style={{color:palette.ink,fontWeight:'700'}}>Fastenal {candidate.sku} · {candidate.brand}</Text>
+          <Text style={{color:palette.warning,marginVertical:6}}>{candidate.match_type==='same_manufacturer_product'?'Same manufacturer/product candidate · review required':'Suggested substitute · review required'}</Text>
+          <Text selectable style={{color:palette.ink}}>{candidate.description}</Text>
+          <Text style={{color:palette.muted,marginTop:6}}>Manufacturer number: {candidate.manufacturer_part_number || 'Not established'}</Text>
+          {candidate.comparisons.map(row=><View key={row.attribute} style={{paddingVertical:7,borderBottomWidth:1,borderBottomColor:palette.line}}><Text style={{color:row.status==='matches'?palette.success:palette.warning}}>{row.attribute.replace(/_/g,' ')} · {row.status}{row.required?' · key specification':''}</Text><Text selectable style={{color:palette.ink}}>Source: {row.source || 'Unknown'}{'\n'}Fastenal: {row.candidate || 'Unknown'}</Text></View>)}
+          <Pressable accessibilityRole="link" style={[action,{backgroundColor:palette.tint}]} onPress={()=>link(candidate.url)}><Text style={{color:palette.link}}>View Fastenal listing</Text></Pressable>
+          {candidate.requires_acknowledgement && <Pressable accessibilityRole="checkbox" accessibilityState={{checked:ack===index}} disabled={disabled} style={action} onPress={()=>setAck(ack===index?null:index)}><Text style={{color:palette.paper}}>{ack===index?'☑':'☐'} I reviewed the differences and missing specifications.</Text></Pressable>}
+          {conflict && <Pressable accessibilityRole="checkbox" accessibilityState={{checked:replace===index}} disabled={disabled} style={action} onPress={()=>setReplace(replace===index?null:index)}><Text style={{color:palette.warning}}>{replace===index?'☑':'☐'} Replace existing Fastenal number {existingFastenal} with {candidate.sku}.</Text></Pressable>}
+          <Pressable accessibilityRole="button" disabled={!canSelect} style={[action,!canSelect && {opacity:.4}]} onPress={()=>void select(index)}><Text style={{color:palette.paper}}>Approve this sourcing selection</Text></Pressable>
+          {selected && <Text style={{color:palette.success,marginTop:8}}>Selected by employee · {proposal.selection?.reviewed_at}. Save the item to retain this selection.</Text>}
         </View>;
       })}
     </>}

@@ -1,3 +1,4 @@
+import { palette } from "../constants/workspace";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
@@ -15,10 +16,10 @@ export function ResumeWalkthrough() {
   }, [key, session?.user.id]));
   if (!job) return null;
   const expired = Date.now() - job.startedAt > 24 * 60 * 60 * 1000;
-  return <View style={{ padding: 16, backgroundColor: "#142a45", borderRadius: 16, marginBottom: 16 }}>
-    <Text style={{ color: "white", fontWeight: "700", fontSize: 17 }}>{expired ? "Older walkthrough" : "Continue your walkthrough"}</Text>
-    <Text style={{ color: "#bfdbfe", marginTop: 6 }}>{job.customerName || "Your customer"}{expired ? " — the temporary analysis may have expired. Check History for saved reports." : " — reopen analysis or your unfinished review."}</Text>
-    {!expired ? <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: "/upload", params: { resumeJobId: job.jobId, savedDraft: "true", customerId: job.customerId, customerName: job.customerName } })} style={{ minHeight: 48, justifyContent: "center" }}><Text style={{ color: "#fff", fontWeight: "700" }}>Resume walkthrough →</Text></Pressable> : null}
-    <Pressable accessibilityRole="button" onPress={() => Alert.alert("Dismiss recovery?", "This removes the recovery shortcut from this browser. Saved reports are kept in History.", [{ text: "Keep", style: "cancel" }, { text: "Dismiss", onPress: () => { void AsyncStorage.multiRemove([key, `${key}:review`]); setJob(null); } }])} style={{ minHeight: 44, justifyContent: "center" }}><Text style={{ color: "#9eb3cc" }}>Dismiss recovery</Text></Pressable>
+  return <View style={{ padding: 16, backgroundColor: palette.tint, borderRadius: 16, marginBottom: 16 }}>
+    <Text style={{ color: palette.ink, fontWeight: "700", fontSize: 17 }}>{expired ? "Older walkthrough" : "Continue your walkthrough"}</Text>
+    <Text style={{ color: palette.link, marginTop: 6 }}>{job.customerName || "Your customer"}{expired ? " — the temporary analysis may have expired. Check History for saved reports." : " — reopen analysis or your unfinished review."}</Text>
+    {!expired ? <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: "/upload", params: { resumeJobId: job.jobId, savedDraft: "true", customerId: job.customerId, customerName: job.customerName } })} style={{ minHeight: 48, justifyContent: "center" }}><Text style={{ color: palette.ink, fontWeight: "700" }}>Resume walkthrough →</Text></Pressable> : null}
+    <Pressable accessibilityRole="button" onPress={() => Alert.alert("Dismiss recovery?", "This removes the recovery shortcut from this browser. Saved reports are kept in History.", [{ text: "Keep", style: "cancel" }, { text: "Dismiss", onPress: () => { void AsyncStorage.multiRemove([key, `${key}:review`]); setJob(null); } }])} style={{ minHeight: 44, justifyContent: "center" }}><Text style={{ color: palette.muted }}>Dismiss recovery</Text></Pressable>
   </View>;
 }

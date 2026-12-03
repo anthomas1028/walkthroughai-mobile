@@ -1,8 +1,8 @@
+import { palette } from "../constants/workspace";
+import { WorkspaceScreen } from "../components/WorkspaceScreen";
 import { CustomerLogo } from "../components/CustomerLogo";
-import { brandFor } from "../lib/customer-directory";
-import { useBackTo } from '../lib/back-navigation';
+import { useBackTo } from "../lib/back-navigation";
 import { createPolishedStyles } from "../lib/polished-styles";
-import { AppBackdrop } from "../components/AppBackdrop";
 import { UI } from "../constants/design";
 import { Ionicons } from "@expo/vector-icons";
 import { Alert } from "../lib/alerts";
@@ -10,7 +10,6 @@ import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import {
   ActivityIndicator,
-
   FlatList,
   Pressable,
   RefreshControl,
@@ -18,7 +17,6 @@ import {
   View,
   useWindowDimensions,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { API_BASE_URL, apiFetch } from "../lib/api";
 
 type Customer = {
@@ -77,7 +75,7 @@ function formatDate(value: string | null) {
   if (!value) return "No walkthroughs yet";
 
   const date = new Date(
-    /(?:Z|[+-]\d{2}:?\d{2})$/i.test(value) ? value : `${value}Z`
+    /(?:Z|[+-]\d{2}:?\d{2})$/i.test(value) ? value : `${value}Z`,
   );
 
   return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
@@ -88,7 +86,7 @@ function countLabel(count: number, singular: string) {
 }
 
 export default function CustomerDashboardScreen() {
-  const goBack = useBackTo('home');
+  const goBack = useBackTo("home");
   const { width, fontScale } = useWindowDimensions();
   const wideLayout = width >= 760 && fontScale <= 1.2;
   const params = useLocalSearchParams<{
@@ -129,15 +127,15 @@ export default function CustomerDashboardScreen() {
         if (request !== latestRequest.current) return;
 
         if (!dashboardResponse.ok || !dashboardData.success) {
-          throw new Error(
-            dashboardData.error || "Dashboard unavailable"
-          );
+          throw new Error(dashboardData.error || "Dashboard unavailable");
         }
 
-        if (!customerResponse.ok || !customerData.success || !customerData.customer) {
-          throw new Error(
-            customerData.error || "Customer details unavailable"
-          );
+        if (
+          !customerResponse.ok ||
+          !customerData.success ||
+          !customerData.customer
+        ) {
+          throw new Error(customerData.error || "Customer details unavailable");
         }
 
         setDashboard({
@@ -152,7 +150,7 @@ export default function CustomerDashboardScreen() {
         setDashboard(null);
         Alert.alert(
           "Unable to load dashboard",
-          error instanceof Error ? error.message : "Dashboard unavailable"
+          error instanceof Error ? error.message : "Dashboard unavailable",
         );
       } finally {
         if (request === latestRequest.current) {
@@ -161,23 +159,24 @@ export default function CustomerDashboardScreen() {
         }
       }
     },
-    [customerId]
+    [customerId],
   );
 
   useFocusEffect(
     useCallback(() => {
       void load();
-      return () => { latestRequest.current++; };
-    }, [load])
+      return () => {
+        latestRequest.current++;
+      };
+    }, [load]),
   );
 
   const name = dashboard?.customer.company_name || fallback;
-  const isReadOnly =
-    requestedReadOnly || Boolean(dashboard?.is_read_only);
+  const isReadOnly = requestedReadOnly || Boolean(dashboard?.is_read_only);
   const active = Math.max(
     0,
     (dashboard?.total_walkthroughs || 0) -
-      (dashboard?.archived_walkthroughs || 0)
+      (dashboard?.archived_walkthroughs || 0),
   );
 
   const openReport = (reportType: string, vendor = "") =>
@@ -216,17 +215,34 @@ export default function CustomerDashboardScreen() {
     });
 
   return (
-    <SafeAreaView style={s.safe}>
-      <AppBackdrop variant="dashboard" />
+    <WorkspaceScreen style={s.safe}>
       <View style={s.container}>
         <View style={s.header}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => goBack()} style={s.back}>
-            <Ionicons name="chevron-back" size={24} color="#FFFFFF" />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Go back"
+            onPress={() => goBack()}
+            style={s.back}
+          >
+            <Ionicons name="chevron-back" size={24} color={palette.link} />
           </Pressable>
 
+          {dashboard && (
+            <View
+              style={[s.logoFrame, wideLayout && { width: 108, height: 72 }]}
+            >
+              <CustomerLogo
+                name={dashboard.customer.company_name}
+                uri={dashboard.customer.logo_url}
+                size={40}
+              />
+            </View>
+          )}
           <View style={{ flex: 1 }}>
             <View style={s.titleRow}>
-              <Text style={s.title} accessibilityRole="header">{name}</Text>
+              <Text style={s.title} accessibilityRole="header">
+                {name}
+              </Text>
 
               {isReadOnly ? (
                 <View style={s.readOnlyBadge}>
@@ -243,7 +259,7 @@ export default function CustomerDashboardScreen() {
 
         {loading ? (
           <View style={s.center}>
-            <ActivityIndicator size="large" color="#3B82F6" />
+            <ActivityIndicator size="large" color={palette.link} />
             <Text style={s.loading}>Loading dashboard…</Text>
           </View>
         ) : dashboard ? (
@@ -259,22 +275,19 @@ export default function CustomerDashboardScreen() {
                   setRefreshing(true);
                   load(false);
                 }}
-                tintColor="#3B82F6"
+                tintColor={palette.blue}
               />
             }
             renderItem={({ item }) => (
-              <Pressable accessibilityRole="button"
+              <Pressable
+                accessibilityRole="button"
                 onPress={() => openWalkthrough(item.id)}
                 style={s.walkCard}
               >
                 <View style={s.row}>
                   <View style={{ flex: 1 }}>
-                    <Text style={s.walkTitle}>
-                      Walkthrough #{item.id}
-                    </Text>
-                    <Text style={s.muted}>
-                      {formatDate(item.completed_at)}
-                    </Text>
+                    <Text style={s.walkTitle}>Walkthrough #{item.id}</Text>
+                    <Text style={s.muted}>{formatDate(item.completed_at)}</Text>
                   </View>
                   <Text style={s.arrow}>›</Text>
                 </View>
@@ -287,236 +300,391 @@ export default function CustomerDashboardScreen() {
             )}
             ListHeaderComponent={
               <>
-                {!isReadOnly ? <View style={{ marginBottom: 16, gap: 10 }}>
-                  <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: "/walkthrough", params: { customerId: String(customerId), customerName: name, customerEmail: dashboard.customer.email || "", contactName: dashboard.customer.contact_name || "" } })} style={{ backgroundColor: "#2D6BF0", minHeight: UI.controlHeight, paddingVertical: 12, paddingHorizontal: 14, justifyContent: "center", borderRadius: UI.cardRadius }}><Text style={{ color: "white", textAlign: "center", fontWeight: "700", fontSize: 16 }}>Start walkthrough</Text></Pressable>
-                  <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/shared', params: { customerId: String(customerId), customerName: name } })} style={{backgroundColor:'#183655',padding:14,borderRadius:12,minHeight:46}}><Text style={{color:'#D6E8FF',textAlign:'center',fontWeight:'700'}}>Team walkthrough & customer access</Text></Pressable>
-                  <View style={{ flexDirection: "row", gap: 12 }}>{[{ label: "History", route: "/history" }, { label: "Edit customer", route: "/customer-edit" }].map(action => <Pressable key={action.route} accessibilityRole="button" onPress={() => router.push({ pathname: action.route as any, params: { customerId: String(customerId), customerName: name } })} style={{ flex: 1, minHeight: 44, paddingVertical: 10, paddingHorizontal: 12, justifyContent: "center", borderRadius: UI.cardRadius, backgroundColor: "#1b2c43" }}><Text style={{ color: "#bfdbfe", textAlign: "center", fontWeight: "600" }}>{action.label}</Text></Pressable>)}</View>
-                </View> : null}
-                {(isReadOnly || brandFor(dashboard.customer.company_name) || dashboard.customer.logo_url || dashboard.customer.contact_name || dashboard.customer.email || dashboard.customer.notes) ? <View style={s.customerCard}>
-                  {isReadOnly ? (
-                    <Text style={s.demoLabel}>
-                      {dashboard.is_demo ? 'DEMO CUSTOMER · READ ONLY' : 'SHARED CUSTOMER · HISTORY ACCESS'}
-                    </Text>
-                  ) : null}
-
-                  <View style={s.customerIdentityRow}>
-                    <View style={s.logoFrame}>
-                      <CustomerLogo name={dashboard.customer.company_name} uri={dashboard.customer.logo_url} size={44} />
-                    </View>
-                    <View style={s.customerText}>
-                      <Text style={s.customerName}>
-                        {dashboard.customer.company_name}
+                {!isReadOnly ? (
+                  <View
+                    style={[
+                      { marginBottom: 18, gap: 10 },
+                      wideLayout && {
+                        flexDirection: "row",
+                        flexWrap: "wrap",
+                        alignItems: "center",
+                      },
+                    ]}
+                  >
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={() =>
+                        router.push({
+                          pathname: "/walkthrough",
+                          params: {
+                            customerId: String(customerId),
+                            customerName: name,
+                            customerEmail: dashboard.customer.email || "",
+                            contactName: dashboard.customer.contact_name || "",
+                          },
+                        })
+                      }
+                      style={{
+                        flexGrow: wideLayout ? 1 : 0,
+                        backgroundColor: palette.blue,
+                        minHeight: UI.controlHeight,
+                        paddingVertical: 12,
+                        paddingHorizontal: 14,
+                        justifyContent: "center",
+                        borderRadius: UI.cardRadius,
+                      }}
+                    >
+                      <Text
+                        style={{
+                          color: palette.paper,
+                          textAlign: "center",
+                          fontWeight: "700",
+                          fontSize: 16,
+                        }}
+                      >
+                        Start walkthrough
                       </Text>
-
-                      {dashboard.customer.contact_name ? (
-                        <Text style={s.detail}>
-                          {dashboard.customer.contact_name}
-                        </Text>
-                      ) : null}
-
-                      {dashboard.customer.email ? (
-                        <Text style={s.detail}>
-                          {dashboard.customer.email}
-                        </Text>
-                      ) : null}
+                    </Pressable>
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={() =>
+                        router.push({
+                          pathname: "/shared",
+                          params: {
+                            customerId: String(customerId),
+                            customerName: name,
+                          },
+                        })
+                      }
+                      style={{
+                        backgroundColor: palette.tint,
+                        padding: 14,
+                        borderRadius: 12,
+                        minHeight: 48,
+                        justifyContent: "center",
+                        flexGrow: wideLayout ? 1 : 0,
+                      }}
+                    >
+                      <Text
+                        style={{
+                          color: palette.link,
+                          textAlign: "center",
+                          fontWeight: "700",
+                        }}
+                      >
+                        Team walkthrough & customer access
+                      </Text>
+                    </Pressable>
+                    <View
+                      style={{
+                        flexDirection: "row",
+                        gap: 10,
+                        flexGrow: 1,
+                        minWidth: wideLayout ? 230 : 0,
+                      }}
+                    >
+                      {[
+                        { label: "History", route: "/history" },
+                        { label: "Edit customer", route: "/customer-edit" },
+                      ].map((action) => (
+                        <Pressable
+                          key={action.route}
+                          accessibilityRole="button"
+                          onPress={() =>
+                            router.push({
+                              pathname: action.route as any,
+                              params: {
+                                customerId: String(customerId),
+                                customerName: name,
+                              },
+                            })
+                          }
+                          style={{
+                            flex: 1,
+                            minHeight: 48,
+                            paddingVertical: 10,
+                            paddingHorizontal: 12,
+                            justifyContent: "center",
+                            borderRadius: UI.cardRadius,
+                            borderWidth: 1,
+                            borderColor: palette.line,
+                            backgroundColor: palette.paper,
+                          }}
+                        >
+                          <Text
+                            style={{
+                              color: palette.link,
+                              textAlign: "center",
+                              fontWeight: "600",
+                            }}
+                          >
+                            {action.label}
+                          </Text>
+                        </Pressable>
+                      ))}
                     </View>
                   </View>
+                ) : null}
+                {isReadOnly ||
+                dashboard.customer.contact_name ||
+                dashboard.customer.email ||
+                dashboard.customer.notes ? (
+                  <View style={s.customerCard}>
+                    {isReadOnly ? (
+                      <Text style={s.demoLabel}>
+                        {dashboard.is_demo
+                          ? "DEMO CUSTOMER · READ ONLY"
+                          : "SHARED CUSTOMER · HISTORY ACCESS"}
+                      </Text>
+                    ) : null}
 
-                  {dashboard.customer.notes ? (
-                    <Text style={s.notes}>
-                      {dashboard.customer.notes}
-                    </Text>
-                  ) : null}
-                </View> : null}
+                    <View style={s.customerIdentityRow}>
+                      <View style={s.customerText}>
+                        {dashboard.customer.contact_name ? (
+                          <Text style={s.detail}>
+                            {dashboard.customer.contact_name}
+                          </Text>
+                        ) : null}
+
+                        {dashboard.customer.email ? (
+                          <Text style={s.detail}>
+                            {dashboard.customer.email}
+                          </Text>
+                        ) : null}
+                      </View>
+                    </View>
+
+                    {dashboard.customer.notes ? (
+                      <Text style={s.notes}>{dashboard.customer.notes}</Text>
+                    ) : null}
+                  </View>
+                ) : null}
 
                 {isReadOnly && dashboard.archived_walkthroughs > 0 ? (
-                  <Pressable accessibilityRole="button" onPress={() => openReport("archived")} style={s.last}>
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => openReport("archived")}
+                    style={s.last}
+                  >
                     <Text style={s.hint}>View archived history ›</Text>
                   </Pressable>
                 ) : null}
                 {active === 0 ? (
                   <View style={s.last}>
                     <Text style={s.lastText}>No active walkthroughs</Text>
-                    <Text style={s.muted}>{isReadOnly ? "Active walkthroughs will appear here." : "Start a walkthrough or restore one from History."}</Text>
+                    <Text style={s.muted}>
+                      {isReadOnly
+                        ? "Active walkthroughs will appear here."
+                        : "Start a walkthrough or restore one from History."}
+                    </Text>
                   </View>
-                ) : (<>
-                  {dashboard.last_walkthrough_at && (
-                    <Pressable accessibilityRole="button"
-                      onPress={() => openReport("last")}
-                      style={s.last}
-                    >
-                      <Text style={s.eyebrow}>Latest walkthrough</Text>
-                      <Text style={s.lastText}>
-                        {formatDate(dashboard.last_walkthrough_at)}
-                      </Text>
-                      <Text style={s.hint}>Open report ›</Text>
-                    </Pressable>
-                  )}
-                  <View style={s.stats}>
-                    {[
-                      [
-                        active,
-                        "Walkthroughs",
-                        "walkthroughs",
-                      ],
-                      [
-                        dashboard.total_inventory_items,
-                        "Unique parts",
-                        "inventory",
-                      ],
-                      [dashboard.total_photos, "Photos", "photos"],
-                      [
-                        dashboard.review_item_count,
-                        "Missing details",
-                        "review",
-                      ],
-                    ].map(([number, label, report]) => (
+                ) : (
+                  <>
+                    {dashboard.last_walkthrough_at && (
                       <Pressable
                         accessibilityRole="button"
-                        accessibilityLabel={`${number} ${label}. Open report.`}
-                        key={String(label)}
-                        onPress={() => openReport(String(report))}
-                        style={[s.stat, wideLayout && s.statTablet]}
+                        onPress={() => openReport("last")}
+                        style={[
+                          s.last,
+                          {
+                            flexDirection: "row",
+                            alignItems: "center",
+                            justifyContent: "space-between",
+                            gap: 12,
+                          },
+                        ]}
                       >
-                        <View style={s.statPanel}>
-                          <Text style={s.statNum}>{String(number)}</Text>
-                          <Text style={s.statLabel}>{String(label)}</Text>
-                        </View>
-                      </Pressable>
-                    ))}
-                  </View>
-
-                  <Text style={s.statsHint}>Unique parts are counted once. Rows with missing details include repeat sightings across reports.</Text>
-
-
-
-                  <View style={wideLayout && s.sectionColumns}>
-                    <View style={wideLayout && s.sectionColumn}>
-                      <Text style={s.section}>Locations</Text>
-
-                      <View style={s.listCard}>
-                        {dashboard.locations.length ? (
-                          dashboard.locations.map((location, index) => (
-                            <Pressable accessibilityRole="button"
-                              key={location.name}
-                              onPress={() => openLocation(location)}
-                              style={[
-                                s.listRow,
-                                index === dashboard.locations.length - 1 &&
-                                  s.lastRow,
-                              ]}
-                            >
-                              <View style={{ flex: 1 }}>
-                                <Text style={s.listName}>
-                                  {location.name}
-                                </Text>
-                                <Text style={s.muted}>
-                                  {countLabel(location.photo_count, "photo")} •{" "}
-                                  {countLabel(location.item_count, "item")} •{" "}
-                                  {countLabel(
-                                    location.walkthrough_count,
-                                    "walkthrough"
-                                  )}
-                                </Text>
-                              </View>
-
-                              <Text style={s.arrow}>›</Text>
-                            </Pressable>
-                          ))
-                        ) : (
-                          <Text style={s.empty}>
-                            Locations will appear after a walkthrough is finalized.
+                        <View style={{ flex: 1 }}>
+                          <Text style={s.eyebrow}>Latest walkthrough</Text>
+                          <Text style={s.lastText}>
+                            {formatDate(dashboard.last_walkthrough_at)}
                           </Text>
-                        )}
+                        </View>
+                        <Text style={[s.hint, { marginTop: 0, fontSize: 14 }]}>
+                          Open report ›
+                        </Text>
+                      </Pressable>
+                    )}
+                    <View style={s.stats}>
+                      {[
+                        [active, "Walkthroughs", "walkthroughs"],
+                        [
+                          dashboard.total_inventory_items,
+                          "Unique parts",
+                          "inventory",
+                        ],
+                        [dashboard.total_photos, "Photos", "photos"],
+                        [
+                          dashboard.review_item_count,
+                          "Missing details",
+                          "review",
+                        ],
+                      ].map(([number, label, report]) => (
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={`${number} ${label}. Open report.`}
+                          key={String(label)}
+                          onPress={() => openReport(String(report))}
+                          style={[s.stat, wideLayout && s.statTablet]}
+                        >
+                          <View style={s.statPanel}>
+                            <Text style={s.statNum}>{String(number)}</Text>
+                            <Text style={s.statLabel}>{String(label)}</Text>
+                          </View>
+                        </Pressable>
+                      ))}
+                    </View>
+
+                    <Text style={s.statsHint}>
+                      Unique parts are counted once. Rows with missing details
+                      include repeat sightings across reports.
+                    </Text>
+
+                    <View style={wideLayout && s.sectionColumns}>
+                      <View style={wideLayout && s.sectionColumn}>
+                        <Text style={s.section}>Locations</Text>
+
+                        <View style={s.listCard}>
+                          {dashboard.locations.length ? (
+                            dashboard.locations.map((location, index) => (
+                              <Pressable
+                                accessibilityRole="button"
+                                key={location.name}
+                                onPress={() => openLocation(location)}
+                                style={[
+                                  s.listRow,
+                                  index === dashboard.locations.length - 1 &&
+                                    s.lastRow,
+                                ]}
+                              >
+                                <View style={{ flex: 1 }}>
+                                  <Text style={s.listName}>
+                                    {location.name}
+                                  </Text>
+                                  <Text style={s.muted}>
+                                    {countLabel(location.photo_count, "photo")}{" "}
+                                    • {countLabel(location.item_count, "item")}{" "}
+                                    •{" "}
+                                    {countLabel(
+                                      location.walkthrough_count,
+                                      "walkthrough",
+                                    )}
+                                  </Text>
+                                </View>
+
+                                <Text style={s.arrow}>›</Text>
+                              </Pressable>
+                            ))
+                          ) : (
+                            <Text style={s.empty}>
+                              Locations will appear after a walkthrough is
+                              finalized.
+                            </Text>
+                          )}
+                        </View>
+                      </View>
+                      <View style={wideLayout && s.sectionColumn}>
+                        <Text style={s.section}>Recent Vendors</Text>
+
+                        <View style={s.listCard}>
+                          {dashboard.recent_vendors.length ? (
+                            dashboard.recent_vendors.map((vendor, index) => (
+                              <Pressable
+                                accessibilityRole="button"
+                                key={vendor.vendor}
+                                onPress={() =>
+                                  openReport("vendor", vendor.vendor)
+                                }
+                                style={[
+                                  s.listRow,
+                                  index ===
+                                    dashboard.recent_vendors.length - 1 &&
+                                    s.lastRow,
+                                ]}
+                              >
+                                <View style={{ flex: 1 }}>
+                                  <Text style={s.listName}>
+                                    {vendor.vendor}
+                                  </Text>
+                                  <Text style={s.muted}>
+                                    Last seen {formatDate(vendor.last_seen_at)}
+                                  </Text>
+                                </View>
+
+                                <View style={s.badge}>
+                                  <Text style={s.badgeText}>
+                                    {vendor.item_count}
+                                  </Text>
+                                </View>
+
+                                <Text style={s.arrow}>›</Text>
+                              </Pressable>
+                            ))
+                          ) : (
+                            <Text style={s.empty}>No vendors saved yet.</Text>
+                          )}
+                        </View>
                       </View>
                     </View>
-                    <View style={wideLayout && s.sectionColumn}>
-                      <Text style={s.section}>Recent Vendors</Text>
 
-                      <View style={s.listCard}>
-                        {dashboard.recent_vendors.length ? (
-                          dashboard.recent_vendors.map((vendor, index) => (
-                            <Pressable accessibilityRole="button"
-                              key={vendor.vendor}
-                              onPress={() =>
-                                openReport("vendor", vendor.vendor)
-                              }
-                              style={[
-                                s.listRow,
-                                index === dashboard.recent_vendors.length - 1 &&
-                                  s.lastRow,
-                              ]}
-                            >
-                              <View style={{ flex: 1 }}>
-                                <Text style={s.listName}>
-                                  {vendor.vendor}
-                                </Text>
-                                <Text style={s.muted}>
-                                  Last seen {formatDate(vendor.last_seen_at)}
-                                </Text>
-                              </View>
+                    <View style={s.sectionRow}>
+                      <Text style={s.section}>Recent Walkthroughs</Text>
 
-                              <View style={s.badge}>
-                                <Text style={s.badgeText}>
-                                  {vendor.item_count}
-                                </Text>
-                              </View>
-
-                              <Text style={s.arrow}>›</Text>
-                            </Pressable>
-                          ))
-                        ) : (
-                          <Text style={s.empty}>No vendors saved yet.</Text>
-                        )}
-                      </View>
+                      <Pressable
+                        accessibilityRole="button"
+                        onPress={() =>
+                          isReadOnly
+                            ? openReport("walkthroughs")
+                            : router.push({
+                                pathname: "/history",
+                                params: {
+                                  customerId: String(customerId),
+                                  customerName: name,
+                                },
+                              })
+                        }
+                      >
+                        <Text style={s.viewAll}>View All</Text>
+                      </Pressable>
                     </View>
-                  </View>
-
-                  <View style={s.sectionRow}>
-                    <Text style={s.section}>Recent Walkthroughs</Text>
-
-                    <Pressable accessibilityRole="button"
-                      onPress={() =>
-                        isReadOnly
-                          ? openReport("walkthroughs")
-                          : router.push({
-                              pathname: "/history",
-                              params: {
-                                customerId: String(customerId),
-                                customerName: name,
-                              },
-                            })
-                      }
-                    >
-                      <Text style={s.viewAll}>View All</Text>
-                    </Pressable>
-                  </View>
-                </>)}
+                  </>
+                )}
               </>
             }
-            ListEmptyComponent={active > 0 ? (
-              <Text style={s.empty}>
-                No active walkthroughs are available.
-              </Text>
-            ) : null}
+            ListEmptyComponent={
+              active > 0 ? (
+                <Text style={s.empty}>
+                  No active walkthroughs are available.
+                </Text>
+              ) : null
+            }
           />
         ) : (
           <View style={s.center}>
             <Text style={s.empty}>Dashboard unavailable.</Text>
-            <Pressable accessibilityRole="button" onPress={() => load()} style={s.retryButton}><Text style={s.hint}>Try again</Text></Pressable>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => load()}
+              style={s.retryButton}
+            >
+              <Text style={s.hint}>Try again</Text>
+            </Pressable>
           </View>
         )}
       </View>
-    </SafeAreaView>
+    </WorkspaceScreen>
   );
 }
 
 const s = createPolishedStyles({
   safe: {
     flex: 1,
-    backgroundColor: "#091321",
+    backgroundColor: palette.canvas,
   },
-  container: { width: "100%", maxWidth: 1180, alignSelf: "center",
+  container: {
+    width: "100%",
+    maxWidth: 1180,
+    alignSelf: "center",
     flex: 1,
     paddingHorizontal: UI.screenPadding,
     paddingTop: 10,
@@ -531,15 +699,15 @@ const s = createPolishedStyles({
     width: UI.navigationSize,
     height: UI.navigationSize,
     borderRadius: 14,
-    backgroundColor: "#17243A",
+    backgroundColor: palette.tint,
     borderWidth: 1,
-    borderColor: "#31547D",
+    borderColor: palette.line,
     alignItems: "center",
     justifyContent: "center",
     marginRight: 13,
   },
   backText: {
-    color: "#FFF",
+    color: palette.link,
     fontSize: 34,
     lineHeight: 36,
     marginTop: -3,
@@ -553,26 +721,26 @@ const s = createPolishedStyles({
   title: {
     flexShrink: 1,
     lineHeight: 28,
-    color: "#FFF",
+    color: palette.ink,
     fontSize: UI.pageTitle,
     fontWeight: "800",
   },
   readOnlyBadge: {
     borderRadius: 999,
-    backgroundColor: "#17372E",
+    backgroundColor: palette.successBg,
     borderWidth: 1,
-    borderColor: "#2A6A55",
+    borderColor: palette.line,
     paddingHorizontal: 8,
     paddingVertical: 4,
   },
   readOnlyBadgeText: {
-    color: "#86EFAC",
+    color: palette.success,
     fontSize: 12,
     fontWeight: "900",
     letterSpacing: 0.6,
   },
   subtitle: {
-    color: "#94A3B8",
+    color: palette.muted,
     fontSize: 14,
     marginTop: 3,
   },
@@ -580,17 +748,17 @@ const s = createPolishedStyles({
     paddingBottom: 30,
   },
   demoLabel: {
-    color: "#86EFAC",
+    color: palette.success,
     fontSize: 12,
     fontWeight: "900",
     letterSpacing: 0.7,
     marginBottom: 8,
   },
   customerCard: {
-    backgroundColor: "#17283D",
+    backgroundColor: palette.paper,
     borderRadius: UI.cardRadius,
     borderWidth: 1,
-    borderColor: "#31547D",
+    borderColor: palette.line,
     padding: UI.cardPadding,
     marginBottom: 12,
   },
@@ -599,31 +767,24 @@ const s = createPolishedStyles({
     alignItems: "center",
   },
   logoFrame: {
-    width: 72,
-    height: 72,
+    width: 64,
+    height: 56,
     borderRadius: 14,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: palette.paper,
     borderWidth: 1,
-    borderColor: "#D9E2EC",
-    padding: 7,
-    marginRight: 14,
+    borderColor: palette.line,
+    padding: 2,
+    marginRight: 12,
     overflow: "hidden",
   },
-  customerText: {minWidth: 0,
-    flex: 1,
-  },
-  customerName: {
-    color: "#FFF",
-    fontSize: 20,
-    fontWeight: "800",
-  },
+  customerText: { minWidth: 0, flex: 1 },
   detail: {
-    color: "#BFDBFE",
+    color: palette.link,
     fontSize: 13,
     marginTop: 5,
   },
   notes: {
-    color: "#AAB7CA",
+    color: palette.muted,
     fontSize: 13,
     lineHeight: 19,
     marginTop: 10,
@@ -645,42 +806,65 @@ const s = createPolishedStyles({
     paddingVertical: 8,
     paddingHorizontal: 4,
     borderRadius: UI.cardRadius,
-    backgroundColor: "#15263B",
+    backgroundColor: palette.paper,
     borderWidth: 1,
-    borderColor: "#30465F",
+    borderColor: palette.line,
   },
-  statNum: { color: "#73DCE7", fontSize: UI.metricValue, lineHeight: 24, fontWeight: "700", textAlign: "center" },
-  statLabel: { color: "#B8C8DB", fontSize: 12, lineHeight: 16, minHeight: 32, fontWeight: "600", textAlign: "center", marginTop: 2 },
-  statsHint: { color: "#AAB7CA", fontSize: 12, lineHeight: 17, marginBottom: 12 },
+  statNum: {
+    color: palette.link,
+    fontSize: UI.metricValue,
+    lineHeight: 24,
+    fontWeight: "700",
+    textAlign: "center",
+  },
+  statLabel: {
+    color: palette.muted,
+    fontSize: 12,
+    lineHeight: 16,
+    minHeight: 32,
+    fontWeight: "600",
+    textAlign: "center",
+    marginTop: 2,
+  },
+  statsHint: {
+    color: palette.muted,
+    fontSize: 12,
+    lineHeight: 17,
+    marginBottom: 12,
+  },
   last: {
-    backgroundColor: "#0C1524",
+    backgroundColor: palette.paper,
     borderRadius: UI.cardRadius,
     borderWidth: 1,
-    borderColor: "#30465F",
+    borderColor: palette.line,
     padding: UI.cardPadding,
     marginBottom: 12,
   },
-  retryButton: { minHeight: 44, paddingHorizontal: 16, justifyContent: "center" },
+  retryButton: {
+    minHeight: 44,
+    paddingHorizontal: 16,
+    justifyContent: "center",
+  },
   eyebrow: {
-    color: "#AAB7CA",
+    color: palette.muted,
     fontSize: 12,
     fontWeight: "800",
     letterSpacing: 0.7,
   },
   lastText: {
-    color: "#D8E2F0",
+    color: palette.ink,
     fontSize: 15,
     fontWeight: "700",
     marginTop: 5,
   },
   hint: {
-    color: "#93C5FD",
+    color: palette.link,
     fontSize: 12,
     fontWeight: "800",
     marginTop: 7,
   },
   section: {
-    color: "#FFF",
+    color: palette.ink,
     fontSize: 18,
     fontWeight: "800",
     marginBottom: 10,
@@ -693,15 +877,15 @@ const s = createPolishedStyles({
     alignItems: "center",
   },
   viewAll: {
-    color: "#93C5FD",
+    color: palette.link,
     fontWeight: "800",
     marginBottom: 10,
   },
   listCard: {
-    backgroundColor: "#15263B",
+    backgroundColor: palette.paper,
     borderRadius: UI.cardRadius,
     borderWidth: 1,
-    borderColor: "#30465F",
+    borderColor: palette.line,
     paddingHorizontal: 14,
     marginBottom: 18,
   },
@@ -710,18 +894,18 @@ const s = createPolishedStyles({
     alignItems: "center",
     paddingVertical: 11,
     borderBottomWidth: 1,
-    borderBottomColor: "#2B3E56",
+    borderBottomColor: palette.line,
   },
   lastRow: {
     borderBottomWidth: 0,
   },
   listName: {
-    color: "#FFF",
+    color: palette.ink,
     fontSize: 15,
     fontWeight: "800",
   },
   muted: {
-    color: "#AAB7CA",
+    color: palette.muted,
     fontSize: 12,
     lineHeight: 15,
     marginTop: 3,
@@ -730,26 +914,26 @@ const s = createPolishedStyles({
     minWidth: 34,
     height: 28,
     borderRadius: 9,
-    backgroundColor: "#2D6BF0",
+    backgroundColor: palette.blue,
     alignItems: "center",
     justifyContent: "center",
   },
   badgeText: {
-    color: "#FFF",
+    color: palette.paper,
     fontSize: 12,
     fontWeight: "800",
   },
   arrow: {
-    color: "#93C5FD",
+    color: palette.link,
     fontSize: 25,
     fontWeight: "800",
     marginLeft: 8,
   },
   walkCard: {
-    backgroundColor: "#15263B",
+    backgroundColor: palette.paper,
     borderRadius: UI.cardRadius,
     borderWidth: 1,
-    borderColor: "#30465F",
+    borderColor: palette.line,
     padding: UI.cardPadding,
     marginBottom: 10,
   },
@@ -758,12 +942,12 @@ const s = createPolishedStyles({
     alignItems: "center",
   },
   walkTitle: {
-    color: "#FFF",
+    color: palette.ink,
     fontSize: 15,
     fontWeight: "800",
   },
   walkSummary: {
-    color: "#BFDBFE",
+    color: palette.link,
     fontSize: 12,
     marginTop: 10,
   },
@@ -773,12 +957,12 @@ const s = createPolishedStyles({
     justifyContent: "center",
   },
   loading: {
-    color: "#94A3B8",
+    color: palette.muted,
     fontSize: 14,
     marginTop: 12,
   },
   empty: {
-    color: "#94A3B8",
+    color: palette.muted,
     fontSize: 13,
     lineHeight: 19,
     textAlign: "center",

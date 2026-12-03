@@ -1,10 +1,11 @@
+import { palette } from "../constants/workspace";
+import { WorkspaceScreen } from "../components/WorkspaceScreen";
 import { pickPhotoZip, type PickedZip } from "../lib/pick-photo-zip";
 import { describeZip, importPhotoZip } from "../lib/import-photo-zip";
 import { PhotoExport } from "../components/PhotoExport";
 import { useBackTo } from '../lib/back-navigation';
 import { API_BASE_URL, apiFetch } from "../lib/api";
 import { createPolishedStyles } from "../lib/polished-styles";
-import { AppBackdrop } from "../components/AppBackdrop";
 import { BarcodeScanner, type ScanLabelPhoto } from "../components/BarcodeScanner";
 import { ScannedBarcodes } from "../components/ScannedBarcodes";
 import { scanKey, type BarcodeScan } from "../lib/barcode-scans";
@@ -838,7 +839,7 @@ export default function WalkthroughPhotoScreen() {
       <Pressable accessibilityRole="button" accessibilityState={{ expanded: showOptions }}
         onPress={() => setShowOptions(open => !open)} style={styles.optionsToggle}>
         <Text style={styles.optionsLabel}>Walkthrough options</Text>
-        <Ionicons name={showOptions ? "chevron-up" : "chevron-down"} size={18} color="#BFDBFE" />
+        <Ionicons name={showOptions ? "chevron-up" : "chevron-down"} size={18} color={palette.link} />
       </Pressable>
       {showOptions && <View style={styles.optionsBody}>
         {!teamSessionId && !!customerId && (
@@ -857,8 +858,9 @@ export default function WalkthroughPhotoScreen() {
   ) : null;
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <AppBackdrop variant="quiet" />
+    <WorkspaceScreen style={styles.safeArea} onNavigationBlocked={isOpeningPicker || isContinuing || saveStatus === "saving"
+      ? () => Alert.alert("Please wait", "Let your photos finish saving before leaving capture.")
+      : undefined}>
       <View style={styles.screen}>
         <View style={styles.header}>
           <Pressable
@@ -870,7 +872,7 @@ export default function WalkthroughPhotoScreen() {
               pressed && styles.buttonPressed,
             ]}
           >
-            <Ionicons name="chevron-back" size={30} color="#FFFFFF" />
+            <Ionicons name="chevron-back" size={30} color={palette.link} />
           </Pressable>
 
           <View style={styles.headerTextContainer}>
@@ -890,7 +892,7 @@ export default function WalkthroughPhotoScreen() {
           keyboardShouldPersistTaps="handled"
         >
           {!draftReady ? <View accessibilityLiveRegion="polite" style={styles.loadingDraft}>
-            <ActivityIndicator size="large" color="#64B5FF" />
+            <ActivityIndicator size="large" color={palette.link} />
             <Text style={styles.emptyText}>Opening saved walkthrough…</Text>
           </View> : <>
           {groups.length > 0 && (
@@ -910,13 +912,13 @@ export default function WalkthroughPhotoScreen() {
                     pressed && styles.buttonPressed,
                   ]}
                 >
-                  <Ionicons name="add" size={19} color="#FFFFFF" />
+                  <Ionicons name="add" size={19} color={palette.paper} />
                   <Text style={styles.addAreaButtonText}>Add Area</Text>
                 </Pressable>
             </View>
           )}
           {groups.length > 0 && captureOptions}
-          {teamSessionId ? <Text style={{color:'#9FC4F4',paddingBottom:12}}>Shared walkthrough · Your photos contribute to the combined inventory.</Text> : null}
+          {teamSessionId ? <Text style={{color:palette.link,paddingBottom:12}}>Shared walkthrough · Your photos contribute to the combined inventory.</Text> : null}
           {groups.length === 0 ? (
             <View style={styles.emptyState}>
               <Text style={styles.emptyTitle}>Where are you capturing inventory?</Text>
@@ -931,7 +933,7 @@ export default function WalkthroughPhotoScreen() {
                   pressed && styles.buttonPressed,
                 ]}
               >
-                <Ionicons name="add-circle-outline" size={21} color="#FFFFFF" />
+                <Ionicons name="add-circle-outline" size={21} color={palette.paper} />
                 <Text style={styles.addFirstAreaButtonText}>Add an area</Text>
               </Pressable>
 
@@ -944,7 +946,7 @@ export default function WalkthroughPhotoScreen() {
                   pressed && styles.buttonPressed,
                 ]}
               >
-                <Ionicons name="remove-circle-outline" size={20} color="#BFDBFE" />
+                <Ionicons name="remove-circle-outline" size={20} color={palette.link} />
                 <Text style={styles.unassignedAreaButtonText}>
                   Start without an area
                 </Text>
@@ -980,7 +982,7 @@ export default function WalkthroughPhotoScreen() {
                         pressed && styles.buttonPressed,
                       ]}
                     >
-                      <Ionicons name="ellipsis-horizontal" size={22} color="#AFC3DA" />
+                      <Ionicons name="ellipsis-horizontal" size={22} color={palette.muted} />
                     </Pressable>
                   </View>
 
@@ -1033,7 +1035,7 @@ export default function WalkthroughPhotoScreen() {
                               pressed && styles.buttonPressed,
                             ]}
                           >
-                            <Ionicons name="close" size={15} color="#FFFFFF" />
+                            <Ionicons name="close" size={15} color={palette.paper} />
                           </Pressable>
                         </View>
                         );
@@ -1059,7 +1061,7 @@ export default function WalkthroughPhotoScreen() {
                         isOpeningPicker && styles.disabledButton,
                       ]}
                     >
-                      <Ionicons name="camera-outline" size={20} color="#FFFFFF" />
+                      <Ionicons name="camera-outline" size={20} color={palette.paper} />
                       <Text style={styles.takePhotoButtonText}>Take Photo</Text>
                     </Pressable>
                     <View style={[styles.photoActionRow, wideLayout && styles.wideImportRow]}>
@@ -1075,7 +1077,7 @@ export default function WalkthroughPhotoScreen() {
                           isOpeningPicker && styles.disabledButton,
                         ]}
                       >
-                        <Ionicons name="images-outline" size={20} color="#93C5FD" />
+                        <Ionicons name="images-outline" size={20} color={palette.link} />
                         <Text style={styles.choosePhotosButtonText}>Choose Photos</Text>
                       </Pressable>
                       <Pressable
@@ -1085,7 +1087,7 @@ export default function WalkthroughPhotoScreen() {
                         style={({ pressed }) => [styles.photoActionButton, styles.choosePhotosButton,
                           pressed && styles.buttonPressed,
                           isOpeningPicker && styles.disabledButton]}>
-                        <Ionicons name="folder-open-outline" size={19} color="#93C5FD" />
+                        <Ionicons name="folder-open-outline" size={19} color={palette.link} />
                         <Text style={styles.choosePhotosButtonText}>Import ZIP</Text>
                       </Pressable>
                     </View>
@@ -1103,12 +1105,12 @@ export default function WalkthroughPhotoScreen() {
           {groups.length === 0 && captureOptions}
           {isOpeningPicker && (
             <View accessibilityLiveRegion="polite" style={{ padding: 16, gap: 12 }}>
-              <Text style={{ color: '#FFFFFF', fontWeight: '700' }}>
+              <Text style={{ color: palette.ink, fontWeight: '700' }}>
                 {pickerCanCancel ? 'Preparing selected photos…' : 'Saving photos on this device…'}
               </Text>
-              <Text style={{ color: '#ABC5DF' }}>Large selections and photos stored in iCloud can take longer. Keep the app open.</Text>
+              <Text style={{ color: palette.muted }}>Large selections and photos stored in iCloud can take longer. Keep the app open.</Text>
               {pickerCanCancel && <Pressable accessibilityRole="button" onPress={cancelPhotoSelection} style={{ paddingVertical: 12 }}>
-                <Text style={{ color: '#92C5FF', fontWeight: '700' }}>Cancel selection and try again</Text>
+                <Text style={{ color: palette.link, fontWeight: '700' }}>Cancel selection and try again</Text>
               </Pressable>}
             </View>
           )}
@@ -1116,7 +1118,7 @@ export default function WalkthroughPhotoScreen() {
         </ScrollView>
 
         {draftReady && (photos.length > 0 || scanCount > 0 || !!importMessage || saveStatus === "error" || connection === "offline") && <View style={styles.footer}>
-          <Text accessibilityLiveRegion="polite" style={{ color: saveStatus === 'error' ? '#FCA5A5' : '#A9C9EF', fontSize: 12, textAlign: 'center', marginBottom: 8 }}>
+          <Text accessibilityLiveRegion="polite" style={{ color: saveStatus === 'error' ? palette.danger : palette.link, fontSize: 12, textAlign: 'center', marginBottom: 8 }}>
             {importMessage ? importMessage + '\n' : ''}
             {saveStatus === 'saving' ? (isOpeningPicker && importMessage ? '' : 'Saving photos on this device…') : saveStatus === 'error' ? 'Device save failed · keep the app open' : `${photos.length} photos · ${scanCount} scans saved on this device`}
             {connection === 'offline' ? '\nConnection unavailable · keep taking photos. Upload when connected.' : ''}
@@ -1179,7 +1181,7 @@ export default function WalkthroughPhotoScreen() {
                 automaticallyAdjustKeyboardInsets
               >
                 <View style={styles.modalIconWrap}>
-                  <Ionicons name="location-outline" size={32} color="#93C5FD" />
+                  <Ionicons name="location-outline" size={32} color={palette.link} />
                 </View>
                 <Text style={styles.modalPrompt}>Name this area</Text>
                 <Text style={styles.modalHelp}>
@@ -1188,7 +1190,7 @@ export default function WalkthroughPhotoScreen() {
 
                 {knownAreas.filter(name => !groups.some(group => group.name.toLowerCase() === name.toLowerCase())).map(name => (
                   <Pressable key={name} accessibilityRole="button" onPress={() => setAreaNameDraft(name)} style={{ minHeight: 44, justifyContent: 'center' }}>
-                    <Text style={{ color: '#93C5FD' }}>{name}</Text>
+                    <Text style={{ color: palette.link }}>{name}</Text>
                   </Pressable>
                 ))}
                 <TextInput
@@ -1196,7 +1198,7 @@ export default function WalkthroughPhotoScreen() {
                   value={areaNameDraft}
                   onChangeText={setAreaNameDraft}
                   placeholder="Example: Maintenance Area"
-                  placeholderTextColor="#6F829A"
+                  placeholderTextColor={palette.faint}
                   autoCapitalize="words"
                   returnKeyType="done"
                   onSubmitEditing={saveArea}
@@ -1256,7 +1258,7 @@ export default function WalkthroughPhotoScreen() {
                   <Text style={{ color: zoomStep < 8 ? "white" : "#777", fontSize: 22 }}>+</Text>
                 </Pressable>
               </View>
-              <Text style={{ color: "white", textAlign: "center" }}>
+              <Text style={{ color: palette.paper, textAlign: "center" }}>
                 {takingShot ? "Saving photo…" : photos.length >= MAX_WALKTHROUGH_PHOTOS ? "500-photo limit reached" :
                   `${groups.find(group => group.id === cameraArea)?.photos.length ?? 0} photos in this area`}
               </Text>
@@ -1307,7 +1309,7 @@ export default function WalkthroughPhotoScreen() {
                 <Text style={styles.photoViewerHint}>Pinch or double-tap to zoom</Text>
               </View>
 
-              {photoViewer && <PhotoExport photos={() => [{ uri: photoViewer.uri, name: photoViewer.label }]} />}
+              {photoViewer && <PhotoExport onDark photos={() => [{ uri: photoViewer.uri, name: photoViewer.label }]} />}
             </View>
 
             {photoViewer ? (
@@ -1342,18 +1344,18 @@ export default function WalkthroughPhotoScreen() {
           </View>
         </Modal>
       </View>
-    </SafeAreaView>
+    </WorkspaceScreen>
   );
 }
 
 const styles = createPolishedStyles({
   safeArea: {
     flex: 1,
-    backgroundColor: "#091321",
+    backgroundColor: palette.canvas,
   },
   screen: {
     flex: 1,
-    backgroundColor: "#091321",
+    backgroundColor: palette.canvas,
   },
   header: {
     minHeight: 80,
@@ -1362,7 +1364,7 @@ const styles = createPolishedStyles({
     paddingHorizontal: UI.screenPadding,
     paddingBottom: 15,
     borderBottomWidth: 1,
-    borderBottomColor: "#26384E",
+    borderBottomColor: palette.line,
   },
   backButton: {
     width: UI.navigationSize,
@@ -1370,27 +1372,27 @@ const styles = createPolishedStyles({
     borderRadius: UI.cardRadius,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#122034",
+    backgroundColor: palette.tint,
     borderWidth: 1,
-    borderColor: "#2B3E59",
+    borderColor: palette.line,
   },
   headerTextContainer: {minWidth: 0,
     flex: 1,
     marginLeft: 16,
   },
   headerTitle: {flexShrink: 1,
-    color: "#FFFFFF",
+    color: palette.ink,
     fontSize: UI.pageTitle,
     fontWeight: "800",
   },
   customerName: {
-    color: "#60A5FA",
+    color: palette.link,
     fontSize: 14,
     fontWeight: "700",
     marginTop: 3,
   },
   headerSubtitle: {
-    color: "#8FA1B9",
+    color: palette.muted,
     fontSize: 13,
     marginTop: 4,
   },
@@ -1413,12 +1415,12 @@ const styles = createPolishedStyles({
     paddingRight: 12,
   },
   toolbarTitle: {
-    color: "#FFFFFF",
+    color: palette.ink,
     fontSize: 20,
     fontWeight: "800",
   },
   toolbarSubtitle: {
-    color: "#8FA1B9",
+    color: palette.muted,
     fontSize: 13,
     lineHeight: 18,
     marginTop: 4,
@@ -1429,12 +1431,12 @@ const styles = createPolishedStyles({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 12,
-    backgroundColor: "#2D6BF0",
+    backgroundColor: palette.blue,
     paddingHorizontal: 12,
     gap: 5,
   },
   addAreaButtonText: {
-    color: "#FFFFFF",
+    color: palette.paper,
     fontSize: 13,
     fontWeight: "800",
   },
@@ -1444,17 +1446,17 @@ const styles = createPolishedStyles({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 22,
-    backgroundColor: "#0D1A2B",
+    backgroundColor: palette.paper,
     padding: 20,
   },
   emptyTitle: {
-    color: "#FFFFFF",
+    color: palette.ink,
     fontSize: 21,
     fontWeight: "800",
     marginTop: 18,
   },
   emptyText: {
-    color: "#91A2B8",
+    color: palette.muted,
     fontSize: 14,
     lineHeight: 21,
     textAlign: "center",
@@ -1466,13 +1468,13 @@ const styles = createPolishedStyles({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: UI.cardRadius,
-    backgroundColor: "#2D6BF0",
+    backgroundColor: palette.blue,
     paddingHorizontal: 20,
     marginTop: 22,
     gap: 8,
   },
   addFirstAreaButtonText: {
-    color: "#FFFFFF",
+    color: palette.paper,
     fontSize: 15,
     fontWeight: "800",
   },
@@ -1482,23 +1484,23 @@ const styles = createPolishedStyles({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: UI.cardRadius,
-    backgroundColor: "#14263D",
+    backgroundColor: palette.tint,
     borderWidth: 1,
-    borderColor: "#2B4A6A",
+    borderColor: palette.line,
     paddingHorizontal: 20,
     marginTop: 12,
     gap: 8,
   },
   unassignedAreaButtonText: {
-    color: "#BFDBFE",
+    color: palette.link,
     fontSize: 15,
     fontWeight: "800",
   },
-  captureOptions: { marginVertical: 8, borderTopWidth: 1, borderTopColor: "#2B3E56" },
+  captureOptions: { marginVertical: 8, borderTopWidth: 1, borderTopColor: palette.line },
   optionsToggle: { minHeight: 48, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 4 },
-  optionsLabel: { color: "#BFDBFE", fontWeight: "600", fontSize: 15 },
+  optionsLabel: { color: palette.link, fontWeight: "600", fontSize: 15 },
   optionsBody: { paddingVertical: 8, gap: 8 },
-  inviteButton: { backgroundColor: "#183655", borderRadius: 12, minHeight: 46, padding: 12, justifyContent: "center", alignItems: "center" },
+  inviteButton: { backgroundColor: palette.tint, borderRadius: 12, minHeight: 46, padding: 12, justifyContent: "center", alignItems: "center" },
   widePhotoActions: { flexDirection: "row", gap: 10, alignItems: "stretch" },
   wideCamera: { flex: 1, minWidth: 0 },
   wideImportRow: { flex: 2, marginTop: 0 },
@@ -1507,9 +1509,9 @@ const styles = createPolishedStyles({
   },
   areaCard: {
     borderWidth: 1,
-    borderColor: "#30465F",
+    borderColor: palette.line,
     borderRadius: UI.cardRadius,
-    backgroundColor: "#15263B",
+    backgroundColor: palette.paper,
     padding: UI.cardPadding,
   },
   areaHeader: {
@@ -1520,12 +1522,12 @@ const styles = createPolishedStyles({
     flex: 1,
   },
   areaName: {
-    color: "#FFFFFF",
+    color: palette.ink,
     fontSize: 18,
     fontWeight: "800",
   },
   areaMeta: {
-    color: "#9BAFC5",
+    color: palette.muted,
     fontSize: 12,
     marginTop: 4,
   },
@@ -1535,7 +1537,7 @@ const styles = createPolishedStyles({
     borderRadius: UI.cardRadius,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#16263A",
+    backgroundColor: palette.tint,
   },
   thumbnailRow: {
     gap: 10,
@@ -1546,7 +1548,7 @@ const styles = createPolishedStyles({
     height: 108,
     borderRadius: UI.cardRadius,
     overflow: "hidden",
-    backgroundColor: "#15243A",
+    backgroundColor: palette.paper,
   },
   thumbnailButton: {
     width: "100%",
@@ -1588,7 +1590,7 @@ const styles = createPolishedStyles({
     backgroundColor: "rgba(5, 15, 27, 0.90)",
   },
   areaEmptyText: {
-    color: "#7F92A9",
+    color: palette.muted,
     fontSize: 13,
     paddingVertical: 18,
   },
@@ -1622,24 +1624,24 @@ const styles = createPolishedStyles({
   },
   takePhotoButton: {
     flex: 0,
-    backgroundColor: "#2D6BF0",
+    backgroundColor: palette.blue,
   },
   choosePhotosButton: {
-    backgroundColor: "#14263D",
+    backgroundColor: palette.tint,
     borderWidth: 1,
-    borderColor: "#24405F",
+    borderColor: palette.line,
   },
   takePhotoButtonText: {
     flexShrink: 1,
     textAlign: "center",
-    color: "#FFFFFF",
+    color: palette.paper,
     fontSize: 13,
     fontWeight: "800",
   },
   choosePhotosButtonText: {
     flexShrink: 1,
     textAlign: "center",
-    color: "#BFDBFE",
+    color: palette.link,
     fontSize: 13,
     fontWeight: "800",
   },
@@ -1647,31 +1649,31 @@ const styles = createPolishedStyles({
     paddingHorizontal: UI.screenPadding,
     paddingTop: 10,
     paddingBottom: 12,
-    backgroundColor: "#091321",
+    backgroundColor: palette.paper,
     borderTopWidth: 1,
-    borderTopColor: "#26384E",
+    borderTopColor: palette.line,
   },
   continueButton: {
     minHeight: UI.controlHeight,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: UI.cardRadius,
-    backgroundColor: "#2D6BF0",
+    backgroundColor: palette.blue,
   },
   continueButtonDisabled: {
-    backgroundColor: "#1A2A40",
+    backgroundColor: palette.muted,
   },
   continueButtonText: {
-    color: "#FFFFFF",
+    color: palette.paper,
     fontSize: 16,
     fontWeight: "800",
   },
   continueButtonTextDisabled: {
-    color: "#9BAFC5",
+    color: palette.paper,
   },
   modalSafeArea: {
     flex: 1,
-    backgroundColor: "#091321",
+    backgroundColor: palette.canvas,
   },
   modalKeyboardView: {
     flex: 1,
@@ -1681,7 +1683,7 @@ const styles = createPolishedStyles({
     flexDirection: "row",
     alignItems: "center",
     borderBottomWidth: 1,
-    borderBottomColor: "#26384E",
+    borderBottomColor: palette.line,
     paddingHorizontal: 16,
   },
   modalCancelButton: {
@@ -1691,13 +1693,13 @@ const styles = createPolishedStyles({
     justifyContent: "center",
   },
   modalCancelText: {
-    color: "#93C5FD",
+    color: palette.link,
     fontSize: 14,
     fontWeight: "700",
   },
   modalTitle: {
     flex: 1,
-    color: "#FFFFFF",
+    color: palette.ink,
     fontSize: 17,
     fontWeight: "800",
     textAlign: "center",
@@ -1717,18 +1719,18 @@ const styles = createPolishedStyles({
     borderRadius: 21,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#132941",
+    backgroundColor: palette.tint,
     alignSelf: "center",
   },
   modalPrompt: {
-    color: "#FFFFFF",
+    color: palette.ink,
     fontSize: 24,
     fontWeight: "800",
     textAlign: "center",
     marginTop: 22,
   },
   modalHelp: {
-    color: "#91A2B8",
+    color: palette.muted,
     fontSize: 14,
     lineHeight: 21,
     textAlign: "center",
@@ -1737,8 +1739,8 @@ const styles = createPolishedStyles({
   areaInput: {
     minHeight: 58,
     borderRadius: 16,
-    backgroundColor: "#111E31",
-    color: "#FFFFFF",
+    backgroundColor: palette.paper,
+    color: palette.ink,
     fontSize: 17,
     paddingHorizontal: 16,
     marginTop: 28,
@@ -1748,11 +1750,11 @@ const styles = createPolishedStyles({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: UI.cardRadius,
-    backgroundColor: "#2D6BF0",
+    backgroundColor: palette.blue,
     marginTop: 14,
   },
   modalSaveButtonText: {
-    color: "#FFFFFF",
+    color: palette.paper,
     fontSize: 16,
     fontWeight: "800",
   },

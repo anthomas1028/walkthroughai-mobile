@@ -1,7 +1,8 @@
+import { palette } from "../constants/workspace";
+import { WorkspaceScreen } from "../components/WorkspaceScreen";
 import { useBackTo } from '../lib/back-navigation';
 import Constants from 'expo-constants';
 import { createPolishedStyles } from "../lib/polished-styles";
-import { AppBackdrop } from "../components/AppBackdrop";
 import { UI } from "../constants/design";
 import { TestUpdates } from "../components/TestUpdates";
 import { Alert } from "../lib/alerts";
@@ -20,7 +21,6 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 
 import { useAuth } from "../contexts/AuthContext";
 import { API_BASE_URL, apiFetch } from "../lib/api";
@@ -441,8 +441,7 @@ export default function AccountScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <AppBackdrop variant="quiet" />
+    <WorkspaceScreen section="account" style={styles.safeArea}>
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : undefined}
         style={styles.keyboardView}
@@ -457,7 +456,7 @@ export default function AccountScreen() {
                 pressed && styles.buttonPressed,
               ]}
             >
-              <Ionicons name="chevron-back" size={24} color="#FFFFFF" />
+              <Ionicons name="chevron-back" size={24} color={palette.link} />
             </Pressable>
 
             <View style={styles.headerText}>
@@ -483,12 +482,12 @@ export default function AccountScreen() {
                 reports.
               </Text>
 
-              <View><Text style={{ color: "#b8c8db", fontSize: 13, fontWeight: "600", marginBottom: 6 }}>Your name</Text><TextInput accessibilityLabel="Your name"
+              <View><Text style={{ color: palette.muted, fontSize: 13, fontWeight: "600", marginBottom: 6 }}>Your name</Text><TextInput accessibilityLabel="Your name"
                 autoCapitalize="words"
                 maxLength={120}
                 onChangeText={setWorkspaceName}
                 placeholder="Your name"
-                placeholderTextColor="#94A8C0"
+                placeholderTextColor={palette.faint}
                 style={styles.input}
                 value={workspaceName}
               /></View>
@@ -504,7 +503,7 @@ export default function AccountScreen() {
                 ]}
               >
                 {isSavingWorkspace ? (
-                  <ActivityIndicator color="#FFFFFF" />
+                  <ActivityIndicator color={palette.paper} />
                 ) : (
                   <Text style={styles.primaryButtonText}>
                     Save Name
@@ -523,13 +522,13 @@ export default function AccountScreen() {
                 can be used to sign in.
               </Text>
 
-              <View><Text style={{ color: "#b8c8db", fontSize: 13, fontWeight: "600", marginBottom: 6 }}>New email address</Text><TextInput accessibilityLabel="New email address"
+              <View><Text style={{ color: palette.muted, fontSize: 13, fontWeight: "600", marginBottom: 6 }}>New email address</Text><TextInput accessibilityLabel="New email address"
                 autoCapitalize="none"
                 autoCorrect={false}
                 keyboardType="email-address"
                 onChangeText={setEmailAddress}
                 placeholder="New email address"
-                placeholderTextColor="#94A8C0"
+                placeholderTextColor={palette.faint}
                 style={styles.input}
                 value={emailAddress}
               /></View>
@@ -545,7 +544,7 @@ export default function AccountScreen() {
                 ]}
               >
                 {isUpdatingEmail ? (
-                  <ActivityIndicator color="#BFDBFE" />
+                  <ActivityIndicator color={palette.link} />
                 ) : (
                   <Text style={styles.secondaryButtonText}>
                     Request Email Change
@@ -605,7 +604,7 @@ export default function AccountScreen() {
                 ]}
               >
                 {isUpdatingPassword ? (
-                  <ActivityIndicator color="#BFDBFE" />
+                  <ActivityIndicator color={palette.link} />
                 ) : (
                   <Text style={styles.secondaryButtonText}>
                     Update Password
@@ -648,7 +647,7 @@ export default function AccountScreen() {
                 ]}
               >
                 <Ionicons
-                  color="#FFFFFF"
+                  color={palette.paper}
                   name="chatbubble-ellipses-outline"
                   size={20}
                 />
@@ -665,7 +664,7 @@ export default function AccountScreen() {
                   ]}
                 >
                   <Ionicons
-                    color="#BFDBFE"
+                    color={palette.link}
                     name="mail-unread-outline"
                     size={20}
                   />
@@ -696,13 +695,13 @@ export default function AccountScreen() {
                 value={deletionPassword}
               />
 
-              <View><Text style={{ color: "#b8c8db", fontSize: 13, fontWeight: "600", marginBottom: 6 }}>Type DELETE</Text><TextInput accessibilityLabel="Type DELETE"
+              <View><Text style={{ color: palette.muted, fontSize: 13, fontWeight: "600", marginBottom: 6 }}>Type DELETE</Text><TextInput accessibilityLabel="Type DELETE"
                 autoCapitalize="characters"
                 autoCorrect={false}
                 editable={!isDeletingAccount}
                 onChangeText={setDeletionConfirmation}
                 placeholder="Type DELETE"
-                placeholderTextColor="#FCA5A5"
+                placeholderTextColor={palette.faint}
                 style={[styles.input, styles.dangerInput]}
                 value={deletionConfirmation}
               /></View>
@@ -718,7 +717,7 @@ export default function AccountScreen() {
                 ]}
               >
                 {isDeletingAccount ? (
-                  <ActivityIndicator color="#FFFFFF" />
+                  <ActivityIndicator color={palette.paper} />
                 ) : (
                   <Text style={styles.deleteButtonText}>Delete My Account</Text>
                 )}
@@ -729,7 +728,7 @@ export default function AccountScreen() {
           </ScrollView>
         </View>
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </WorkspaceScreen>
   );
 }
 
@@ -751,13 +750,13 @@ function PasswordInput({
   value,
 }: PasswordInputProps) {
   return (
-    <View><Text style={{color:"#B8C8DB",fontSize:14,fontWeight:"600",marginBottom:6}}>{placeholder}</Text><View style={styles.passwordInputRow}>
+    <View><Text style={{color:palette.muted,fontSize:14,fontWeight:"600",marginBottom:6}}>{placeholder}</Text><View style={styles.passwordInputRow}>
       <TextInput accessibilityLabel={placeholder}
         autoCapitalize="none"
         autoCorrect={false}
         onChangeText={onChangeText}
         placeholder={placeholder}
-        placeholderTextColor="#94A8C0"
+        placeholderTextColor={palette.faint}
         secureTextEntry={!isVisible}
         style={styles.passwordInput}
         textContentType={textContentType}
@@ -774,7 +773,7 @@ function PasswordInput({
         ]}
       >
         <Ionicons
-          color="#94A3B8"
+          color={palette.muted}
           name={isVisible ? "eye-off-outline" : "eye-outline"}
           size={21}
         />
@@ -786,7 +785,7 @@ function PasswordInput({
 const styles = createPolishedStyles({
   safeArea: {
     flex: 1,
-    backgroundColor: "#091321",
+    backgroundColor: palette.canvas,
   },
 
   keyboardView: {
@@ -809,16 +808,16 @@ const styles = createPolishedStyles({
     width: UI.navigationSize,
     minHeight: 48,
     borderRadius: UI.cardRadius,
-    backgroundColor: "#17243A",
+    backgroundColor: palette.tint,
     borderWidth: 1,
-    borderColor: "#31547D",
+    borderColor: palette.line,
     alignItems: "center",
     justifyContent: "center",
     marginRight: 13,
   },
 
   backButtonText: {
-    color: "#FFFFFF",
+    color: palette.link,
     fontSize: 16,
     lineHeight: 36,
     fontWeight: "400",
@@ -830,14 +829,14 @@ const styles = createPolishedStyles({
   },
 
   title: {flexShrink: 1,
-    color: "#FFFFFF",
+    color: palette.ink,
     fontSize: UI.pageTitle,
     fontWeight: "800",
     letterSpacing: -0.4,
   },
 
   subtitle: {
-    color: "#94A3B8",
+    color: palette.muted,
     fontSize: 13,
     lineHeight: 18,
     marginTop: 3,
@@ -848,21 +847,21 @@ const styles = createPolishedStyles({
   },
 
   card: {
-    backgroundColor: "#122033",
+    backgroundColor: palette.paper,
     borderRadius: UI.cardRadius,
     borderWidth: 1,
-    borderColor: "#2B3E56",
+    borderColor: palette.line,
     padding: UI.cardPadding,
     marginBottom: 14,
   },
 
   dangerCard: {
-    borderColor: "#7F1D1D",
-    backgroundColor: "#211319",
+    borderColor: palette.dangerLine,
+    backgroundColor: palette.dangerBg,
   },
 
   cardLabel: {
-    color: "#60A5FA",
+    color: palette.link,
     fontSize: 12,
     fontWeight: "900",
     letterSpacing: 0.8,
@@ -870,7 +869,7 @@ const styles = createPolishedStyles({
   },
 
   dangerLabel: {
-    color: "#F87171",
+    color: palette.danger,
     fontSize: 12,
     fontWeight: "900",
     letterSpacing: 0.8,
@@ -878,28 +877,28 @@ const styles = createPolishedStyles({
   },
 
   cardTitle: {
-    color: "#FFFFFF",
+    color: palette.ink,
     fontSize: 17,
     fontWeight: "800",
     marginBottom: 6,
   },
 
   currentValue: {
-    color: "#FFFFFF",
+    color: palette.ink,
     fontSize: 15,
     fontWeight: "700",
     marginBottom: 7,
   },
 
   cardDescription: {
-    color: "#94A3B8",
+    color: palette.muted,
     fontSize: 13,
     lineHeight: 19,
     marginBottom: 13,
   },
 
   dangerDescription: {
-    color: "#FCA5A5",
+    color: palette.danger,
     fontSize: 13,
     lineHeight: 19,
     marginBottom: 13,
@@ -908,23 +907,23 @@ const styles = createPolishedStyles({
   input: { minWidth: 0,
     minHeight: 49,
     borderRadius: 13,
-    backgroundColor: "#0C1524",
+    backgroundColor: palette.paper,
     borderWidth: 1,
-    borderColor: "#2B3E56",
-    color: "#FFFFFF",
+    borderColor: palette.field,
+    color: palette.ink,
     fontSize: 15,
     paddingHorizontal: 14,
     marginBottom: 11,
   },
 
   dangerInput: {minHeight: 44,
-    borderColor: "#7F1D1D",
+    borderColor: palette.field,
   },
 
   passwordInputRow: {
     alignItems: "center",
-    backgroundColor: "#0C1524",
-    borderColor: "#2B3E56",
+    backgroundColor: palette.paper,
+    borderColor: palette.field,
     borderRadius: 13,
     borderWidth: 1,
     flexDirection: "row",
@@ -934,7 +933,7 @@ const styles = createPolishedStyles({
 
   passwordInput: {
     minWidth: 0,
-    color: "#FFFFFF",
+    color: palette.ink,
     flex: 1,
     fontSize: 15,
     minHeight: 47,
@@ -952,13 +951,13 @@ const styles = createPolishedStyles({
   primaryButton: {
     minHeight: UI.controlHeight,
     borderRadius: UI.cardRadius,
-    backgroundColor: "#2D6BF0",
+    backgroundColor: palette.blue,
     alignItems: "center",
     justifyContent: "center",
   },
 
   primaryButtonText: {
-    color: "#FFFFFF",
+    color: palette.paper,
     fontSize: 15,
     fontWeight: "800",
   },
@@ -966,15 +965,15 @@ const styles = createPolishedStyles({
   secondaryButton: {
     minHeight: UI.controlHeight,
     borderRadius: UI.cardRadius,
-    backgroundColor: "#172B4D",
+    backgroundColor: palette.tint,
     borderWidth: 1,
-    borderColor: "#3B82F6",
+    borderColor: palette.blue,
     alignItems: "center",
     justifyContent: "center",
   },
 
   secondaryButtonText: {
-    color: "#BFDBFE",
+    color: palette.link,
     fontSize: 15,
     fontWeight: "800",
   },
@@ -982,7 +981,7 @@ const styles = createPolishedStyles({
   feedbackButton: {
     minHeight: UI.controlHeight,
     borderRadius: UI.cardRadius,
-    backgroundColor: "#2D6BF0",
+    backgroundColor: palette.blue,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
@@ -990,7 +989,7 @@ const styles = createPolishedStyles({
   },
 
   feedbackButtonText: {
-    color: "#FFFFFF",
+    color: palette.paper,
     fontSize: 15,
     fontWeight: "800",
   },
@@ -998,9 +997,9 @@ const styles = createPolishedStyles({
   inboxButton: {
     minHeight: UI.controlHeight,
     borderRadius: UI.cardRadius,
-    backgroundColor: "#172B4D",
+    backgroundColor: palette.tint,
     borderWidth: 1,
-    borderColor: "#3B82F6",
+    borderColor: palette.blue,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
@@ -1009,7 +1008,7 @@ const styles = createPolishedStyles({
   },
 
   inboxButtonText: {
-    color: "#BFDBFE",
+    color: palette.link,
     fontSize: 15,
     fontWeight: "800",
   },
@@ -1018,14 +1017,14 @@ const styles = createPolishedStyles({
     minHeight: UI.controlHeight,
     borderRadius: UI.cardRadius,
     borderWidth: 1,
-    borderColor: "#7F1D1D",
-    backgroundColor: "#2B151A",
+    borderColor: palette.line,
+    backgroundColor: palette.dangerBg,
     alignItems: "center",
     justifyContent: "center",
   },
 
   signOutButtonText: {
-    color: "#FCA5A5",
+    color: palette.danger,
     fontSize: 15,
     fontWeight: "800",
   },
@@ -1033,21 +1032,21 @@ const styles = createPolishedStyles({
   deleteButton: {
     minHeight: UI.controlHeight,
     borderRadius: UI.cardRadius,
-    backgroundColor: "#B91C1C",
+    backgroundColor: palette.danger,
     borderWidth: 1,
-    borderColor: "#EF4444",
+    borderColor: palette.dangerLine,
     alignItems: "center",
     justifyContent: "center",
   },
 
   deleteButtonText: {
-    color: "#FFFFFF",
+    color: palette.paper,
     fontSize: 15,
     fontWeight: "800",
   },
 
   versionText: {
-    color: "#93A6BD",
+    color: palette.muted,
     fontSize: 12,
     textAlign: "center",
     marginTop: 2,

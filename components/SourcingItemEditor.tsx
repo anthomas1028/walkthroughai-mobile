@@ -1,3 +1,4 @@
+import { palette } from "../constants/workspace";
 import { useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import { API_BASE_URL, apiFetch } from '../lib/api';
@@ -29,13 +30,13 @@ export function SourcingItemEditor({item,onSaved}:{item:Item;onSaved:()=>void}) 
     } catch(cause) {setError(cause instanceof Error ? cause.message : 'Could not save changes.');}
     finally {setBusy(false);}
   }
-  const button = (label:string,action:()=>void) => <Pressable accessibilityRole="button" disabled={busy} style={{paddingVertical:12}} onPress={action}><Text style={{color:'#93C5FD'}}>{label}</Text></Pressable>;
+  const button = (label:string,action:()=>void) => <Pressable accessibilityRole="button" disabled={busy} style={{paddingVertical:12}} onPress={action}><Text style={{color:palette.link}}>{label}</Text></Pressable>;
   if (!draft) return button('Edit sourcing details',()=>{setError('');setDraft({...item});});
   return <View style={{gap:8}}>
-    {keys.map(key=><View key={key}><Text style={{color:'#CBD5E1'}}>{fields[key]}</Text>
+    {keys.map(key=><View key={key}><Text style={{color:palette.ink}}>{fields[key]}</Text>
       <TextInput accessibilityLabel={fields[key]} editable={!busy} value={draft[key] || ''} onChangeText={value=>setDraft({...draft,[key]:value})}
-        style={{color:'white',backgroundColor:'#192E43',minHeight:44,padding:10}} /></View>)}
-    {error ? <Text accessibilityRole="alert" style={{color:'#FCD34D'}}>{error}</Text> : null}
+        style={{color:palette.ink,backgroundColor:palette.paper,minHeight:44,padding:10}} /></View>)}
+    {error ? <Text accessibilityRole="alert" style={{color:palette.warning}}>{error}</Text> : null}
     {button(busy?'Saving…':'Save changes',()=>void save())}{button('Cancel',()=>setDraft(null))}
   </View>;
 }

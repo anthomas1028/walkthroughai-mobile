@@ -2,14 +2,14 @@ const fs = require('node:fs'), vm = require('node:vm'), ts = require('typescript
 const jsx = (type, props) => typeof type === 'function' ? type(props) : ({ type, props });
 const natives = { View: 'View', Text: 'Text', Pressable: 'Button', ActivityIndicator: 'Spinner' };
 const compile = text => ts.transpileModule(text, { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022 } }).outputText;
-function load(path, modules) { const exports = {}; vm.runInNewContext(compile(fs.readFileSync(path, 'utf8')), { exports, require: name => { if (name === 'react/jsx-runtime') return { jsx, jsxs: jsx, Fragment: 'Fragment' }; if (name === 'react-native') return natives; return modules[name]; } }); return exports; }
+function load(path, modules) { const exports = {}; vm.runInNewContext(compile(fs.readFileSync(path, 'utf8')), { exports, require: name => { if (name === '../constants/workspace') return require('./load-workspace.cjs'); if (name === 'react/jsx-runtime') return { jsx, jsxs: jsx, Fragment: 'Fragment' }; if (name === 'react-native') return natives; return modules[name]; } }); return exports; }
 const completed = load('components/CompletedWalkthroughActions.tsx', {});
 const source = fs.readFileSync('app/upload.tsx', 'utf8');
 const ast = ts.createSourceFile('upload.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 let footer;
 function walk(node) { if (ts.isJsxElement(node) && node.openingElement.attributes.getText(ast).includes('styles.footer,')) footer = node.getText(ast); ts.forEachChild(node, walk); } walk(ast);
 assert(footer, 'Test must render the actual upload footer');
-const scope = { ...natives, CompletedWalkthroughActions: completed.CompletedWalkthroughActions, hasResults: true, savedLayout: null, teamSessionId: "", correctedWorkbookUrl: '/report.xlsx', remainingCount: 21, recipientEmail: 'fixture@example.com', isFinalizing: false, safeAreaInsets: { bottom: 34 }, styles: new Proxy({}, { get: (_, name) => name }), setFooterHeight() {}, openCorrectedWorkbook() {}, finalizeWalkthrough() {}, startOver() {} };
+const scope = { ...require("./load-workspace.cjs"), ...natives, CompletedWalkthroughActions: completed.CompletedWalkthroughActions, hasResults: true, savedLayout: null, teamSessionId: "", correctedWorkbookUrl: '/report.xlsx', remainingCount: 21, recipientEmail: 'fixture@example.com', isFinalizing: false, safeAreaInsets: { bottom: 34 }, styles: new Proxy({}, { get: (_, name) => name }), setFooterHeight() {}, openCorrectedWorkbook() {}, finalizeWalkthrough() {}, startOver() {} };
 let tree;
 vm.runInNewContext(compile(`const {${Object.keys(scope).join(',')}} = scope; output(${footer});`), { exports: {}, scope, output: value => { tree = value; }, require: () => ({ jsx, jsxs: jsx, Fragment: 'Fragment' }) });
 const nodes = [];

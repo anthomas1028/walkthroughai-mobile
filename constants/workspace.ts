@@ -1,0 +1,37 @@
+// The same visual roles are used by the customer directory, forms and reports.
+export const palette = {
+  navy: "#081831",
+  canvas: "#F5F8FC",
+  paper: "#FFFFFF",
+  ink: "#0B1628",
+  muted: "#506078",
+  faint: "#5C6E85",
+  line: "#D4DEEA",
+  field: "#94A6BB",
+  subtle: "#EDF2F8",
+  blue: "#0756DA",
+  link: "#074FBD",
+  tint: "#E7F0FF",
+  selected: "#B4CFFF",
+  success: "#106747",
+  successBg: "#E3F6EC",
+  successLine: "#A5D9C0",
+  warning: "#87500B",
+  warningBg: "#FFF4DA",
+  warningLine: "#EBC67D",
+  danger: "#B42336",
+  dangerBg: "#FFF0F2",
+  dangerLine: "#EDBBC3",
+} as const;
+
+export const panel = {
+  backgroundColor: palette.paper,
+  borderWidth: 1,
+  borderColor: palette.line,
+  borderRadius: 14,
+  shadowColor: palette.navy,
+  shadowOpacity: 0.055,
+  shadowRadius: 8,
+  shadowOffset: { width: 0, height: 3 },
+  elevation: 2,
+} as const;

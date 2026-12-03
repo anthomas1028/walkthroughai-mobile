@@ -1,7 +1,8 @@
+import { palette } from "../constants/workspace";
+import { WorkspaceScreen } from "../components/WorkspaceScreen";
 import { PrivateReviews } from '../components/PrivateReviews';
 import { useBackTo } from '../lib/back-navigation';
 import { createPolishedStyles } from "../lib/polished-styles";
-import { AppBackdrop } from "../components/AppBackdrop";
 import { UI } from "../constants/design";
 import { Ionicons } from "@expo/vector-icons";
 import { Alert } from "../lib/alerts";
@@ -17,7 +18,6 @@ import {
   Text,
   View,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { API_BASE_URL, apiFetch } from "../lib/api";
 
 
@@ -605,11 +605,11 @@ export default function HistoryScreen() {
             >
               {updatingWalkthroughId === item.id ? (
                 <ActivityIndicator
-                  color="#FDE68A"
+                  color={item.is_archived ? palette.success : palette.warning}
                   size="small"
                 />
               ) : (
-                <Text style={styles.archiveButtonText}>
+                <Text style={[styles.archiveButtonText, item.is_archived && {color:palette.success}]}>
                   {item.is_archived
                     ? "Restore"
                     : "Archive"}
@@ -639,7 +639,7 @@ export default function HistoryScreen() {
               >
                 {deletingWalkthroughId === item.id ? (
                   <ActivityIndicator
-                    color="#FCA5A5"
+                    color={palette.danger}
                     size="small"
                   />
                 ) : (
@@ -663,8 +663,7 @@ export default function HistoryScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <AppBackdrop variant="quiet" />
+    <WorkspaceScreen style={styles.safeArea}>
       <View style={styles.container}>
         <View style={styles.header}>
           <Pressable
@@ -675,7 +674,7 @@ export default function HistoryScreen() {
               pressed && styles.buttonPressed,
             ]}
           >
-            <Ionicons name="chevron-back" size={24} color="#FFFFFF" />
+            <Ionicons name="chevron-back" size={24} color={palette.link} />
           </Pressable>
 
           <View style={styles.headerText}>
@@ -766,7 +765,7 @@ export default function HistoryScreen() {
               {isBulkUpdating ? (
                 <ActivityIndicator
                   size="small"
-                  color={showArchived ? "#FCA5A5" : "#FDE68A"}
+                  color={showArchived ? palette.danger : palette.warning}
                 />
               ) : (
                 <Text
@@ -785,7 +784,7 @@ export default function HistoryScreen() {
         {isLoading ? (
           <View style={styles.loadingContainer}>
             <ActivityIndicator
-              color="#3B82F6"
+              color={palette.link}
               size="large"
             />
             <Text style={styles.loadingText}>
@@ -818,7 +817,7 @@ export default function HistoryScreen() {
                   loadHistory(false);
                 }}
                 refreshing={isRefreshing}
-                tintColor="#3B82F6"
+                tintColor={palette.blue}
               />
             }
             renderItem={renderWalkthrough}
@@ -837,14 +836,14 @@ export default function HistoryScreen() {
           />
         )}
       </View>
-    </SafeAreaView>
+    </WorkspaceScreen>
   );
 }
 
 const styles = createPolishedStyles({
   safeArea: {
     flex: 1,
-    backgroundColor: "#091321",
+    backgroundColor: palette.canvas,
   },
 
   container: {
@@ -863,16 +862,16 @@ const styles = createPolishedStyles({
     width: UI.navigationSize,
     minHeight: 48,
     borderRadius: UI.cardRadius,
-    backgroundColor: "#17243A",
+    backgroundColor: palette.tint,
     borderWidth: 1,
-    borderColor: "#31547D",
+    borderColor: palette.line,
     alignItems: "center",
     justifyContent: "center",
     marginRight: 13,
   },
 
   backButtonText: {
-    color: "#FFFFFF",
+    color: palette.link,
     fontSize: 16,
     lineHeight: 36,
     fontWeight: "400",
@@ -884,14 +883,14 @@ const styles = createPolishedStyles({
   },
 
   title: {flexShrink: 1,
-    color: "#FFFFFF",
+    color: palette.ink,
     fontSize: UI.pageTitle,
     fontWeight: "800",
     letterSpacing: -0.4,
   },
 
   subtitle: {
-    color: "#94A3B8",
+    color: palette.muted,
     fontSize: 14,
     marginTop: 3,
   },
@@ -899,7 +898,7 @@ const styles = createPolishedStyles({
   filterRow: {
     flexDirection: "row",
     marginBottom: 14,
-    backgroundColor: "#0C1524",
+    backgroundColor: palette.subtle,
     borderRadius: 13,
     padding: 4,
   },
@@ -913,17 +912,17 @@ const styles = createPolishedStyles({
   },
 
   filterButtonSelected: {
-    backgroundColor: "#2D6BF0",
+    backgroundColor: palette.blue,
   },
 
   filterButtonText: {
-    color: "#94A3B8",
+    color: palette.muted,
     fontSize: 13,
     fontWeight: "800",
   },
 
   filterButtonTextSelected: {
-    color: "#FFFFFF",
+    color: palette.paper,
   },
 
   bulkActionBar: {
@@ -933,8 +932,8 @@ const styles = createPolishedStyles({
     justifyContent: "space-between",
     borderRadius: 13,
     borderWidth: 1,
-    borderColor: "#2B3E56",
-    backgroundColor: "#101A2A",
+    borderColor: palette.line,
+    backgroundColor: palette.subtle,
     paddingHorizontal: 12,
     marginBottom: 12,
   },
@@ -945,13 +944,13 @@ const styles = createPolishedStyles({
   },
 
   bulkActionTitle: {
-    color: "#D7E2F0",
+    color: palette.ink,
     fontSize: 12,
     fontWeight: "800",
   },
 
   bulkActionCount: {
-    color: "#AAB7CA",
+    color: palette.muted,
     fontSize: 12,
     marginTop: 2,
   },
@@ -961,26 +960,26 @@ const styles = createPolishedStyles({
     minHeight: 34,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: "#8A6A1F",
-    backgroundColor: "#3A2D12",
+    borderColor: palette.line,
+    backgroundColor: palette.warningBg,
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 12,
   },
 
   bulkDeleteButton: {minHeight: 44,
-    borderColor: "#7F1D1D",
-    backgroundColor: "#3A1720",
+    borderColor: palette.dangerLine,
+    backgroundColor: palette.dangerBg,
   },
 
   bulkActionButtonText: {
-    color: "#FDE68A",
+    color: palette.warning,
     fontSize: 12,
     fontWeight: "900",
   },
 
   bulkDeleteButtonText: {
-    color: "#FCA5A5",
+    color: palette.danger,
   },
 
   historyList: {
@@ -988,10 +987,10 @@ const styles = createPolishedStyles({
   },
 
   historyCard: {
-    backgroundColor: "#122033",
+    backgroundColor: palette.paper,
     borderRadius: UI.cardRadius,
     borderWidth: 1,
-    borderColor: "#2B3E56",
+    borderColor: palette.line,
     padding: UI.cardPadding,
     marginBottom: 12,
   },
@@ -1013,28 +1012,28 @@ const styles = createPolishedStyles({
   },
 
   walkthroughTitle: {
-    color: "#FFFFFF",
+    color: palette.ink,
     fontSize: 17,
     fontWeight: "800",
   },
 
   walkthroughDate: {
-    color: "#94A3B8",
+    color: palette.muted,
     fontSize: 12,
     marginTop: 4,
   },
 
   statusBadge: {
-    backgroundColor: "#123C2C",
+    backgroundColor: palette.successBg,
     borderWidth: 1,
-    borderColor: "#1F6B4D",
+    borderColor: palette.line,
     borderRadius: 999,
     paddingHorizontal: 10,
     paddingVertical: 6,
   },
 
   statusBadgeText: {
-    color: "#86EFAC",
+    color: palette.success,
     fontSize: 12,
     fontWeight: "800",
   },
@@ -1047,7 +1046,7 @@ const styles = createPolishedStyles({
 
   statBox: {
     flex: 1,
-    backgroundColor: "#0C1524",
+    backgroundColor: palette.subtle,
     borderRadius: 12,
     paddingVertical: 10,
     alignItems: "center",
@@ -1055,31 +1054,31 @@ const styles = createPolishedStyles({
   },
 
   statNumber: {
-    color: "#FFFFFF",
+    color: palette.ink,
     fontSize: 17,
     fontWeight: "800",
   },
 
   statLabel: {
-    color: "#AAB7CA",
+    color: palette.muted,
     fontSize: 12,
     marginTop: 3,
   },
 
   fileName: {
-    color: "#BFDBFE",
+    color: palette.link,
     fontSize: 12,
     lineHeight: 18,
   },
 
   emailText: {
-    color: "#94A3B8",
+    color: palette.muted,
     fontSize: 12,
     marginTop: 5,
   },
 
   errorText: {
-    color: "#FCA5A5",
+    color: palette.danger,
     fontSize: 12,
     lineHeight: 18,
     marginTop: 6,
@@ -1092,7 +1091,7 @@ const styles = createPolishedStyles({
     marginTop: 14,
     paddingTop: 12,
     borderTopWidth: 1,
-    borderTopColor: "#2B3E56",
+    borderTopColor: palette.line,
   },
 
   leftActions: {
@@ -1104,21 +1103,21 @@ const styles = createPolishedStyles({
     minWidth: 84,
     minHeight: 36,
     borderRadius: 11,
-    backgroundColor: "#3A2D12",
+    backgroundColor: palette.warningBg,
     borderWidth: 1,
-    borderColor: "#8A6A1F",
+    borderColor: palette.warningLine,
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 12,
   },
 
   restoreButton: {minHeight: 44,
-    backgroundColor: "#173A2B",
-    borderColor: "#2E7D57",
+    backgroundColor: palette.successBg,
+    borderColor: palette.successLine,
   },
 
   archiveButtonText: {
-    color: "#FDE68A",
+    color: palette.warning,
     fontSize: 12,
     fontWeight: "800",
   },
@@ -1127,9 +1126,9 @@ const styles = createPolishedStyles({
     minWidth: 78,
     minHeight: 36,
     borderRadius: 11,
-    backgroundColor: "#3A1720",
+    backgroundColor: palette.dangerBg,
     borderWidth: 1,
-    borderColor: "#7F1D1D",
+    borderColor: palette.dangerLine,
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 12,
@@ -1137,7 +1136,7 @@ const styles = createPolishedStyles({
   },
 
   deleteButtonText: {
-    color: "#FCA5A5",
+    color: palette.danger,
     fontSize: 12,
     fontWeight: "800",
   },
@@ -1149,14 +1148,14 @@ const styles = createPolishedStyles({
   },
 
   openText: {
-    color: "#93C5FD",
+    color: palette.link,
     fontSize: 13,
     fontWeight: "800",
     marginRight: 5,
   },
 
   openArrow: {
-    color: "#93C5FD",
+    color: palette.link,
     fontSize: 22,
     lineHeight: 22,
     fontWeight: "700",
@@ -1169,7 +1168,7 @@ const styles = createPolishedStyles({
   },
 
   loadingText: {
-    color: "#94A3B8",
+    color: palette.muted,
     fontSize: 14,
     marginTop: 12,
   },
@@ -1191,13 +1190,13 @@ const styles = createPolishedStyles({
   },
 
   emptyTitle: {
-    color: "#FFFFFF",
+    color: palette.ink,
     fontSize: 19,
     fontWeight: "800",
   },
 
   emptyDescription: {
-    color: "#94A3B8",
+    color: palette.muted,
     fontSize: 14,
     lineHeight: 20,
     textAlign: "center",

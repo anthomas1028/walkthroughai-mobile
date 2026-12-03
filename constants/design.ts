@@ -1,30 +1,31 @@
+import { palette } from "./workspace";
 export const COLORS = {
-  background: '#091321',
-  backgroundDeep: '#020B16',
-  surface: '#122033',
-  surfaceLight: '#10233D',
-  surfaceMuted: '#0C1B2F',
+  background: palette.canvas,
+  backgroundDeep: palette.navy,
+  surface: palette.paper,
+  surfaceLight: palette.tint,
+  surfaceMuted: palette.subtle,
 
-  primary: '#2D6BF0',
-  primaryDark: '#155FD4',
-  primaryLight: '#67B8FF',
+  primary: palette.blue,
+  primaryDark: palette.link,
+  primaryLight: palette.link,
 
-  text: '#F5F9FF',
-  textMuted: '#AFBED0',
-  textSoft: '#B7C9DE',
+  text: palette.ink,
+  textMuted: palette.muted,
+  textSoft: palette.faint,
 
-  success: '#42F39B',
-  warning: '#FFB84D',
-  danger: '#FF5C70',
+  success: palette.success,
+  warning: palette.warning,
+  danger: palette.danger,
 
-  border: 'rgba(112, 169, 255, 0.18)',
-  borderStrong: 'rgba(112, 169, 255, 0.32)',
-  glass: 'rgba(8, 24, 44, 0.92)',
-  overlay: 'rgba(2, 11, 22, 0.78)',
+  border: palette.line,
+  borderStrong: palette.field,
+  glass: palette.paper,
+  overlay: "rgba(2, 11, 22, 0.78)",
 
-  white: '#FFFFFF',
-  black: '#000000',
-  transparent: 'transparent',
+  white: "#FFFFFF",
+  black: "#000000",
+  transparent: "transparent",
 } as const;
 
 export const SPACING = {
@@ -59,30 +60,30 @@ export const FONT_SIZE = {
 export const SHADOWS = {
   card: {
     shadowColor: COLORS.black,
-    shadowOpacity: 0.32,
-    shadowRadius: 22,
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
     shadowOffset: {
       width: 0,
-      height: 12,
+      height: 3,
     },
-    elevation: 8,
+    elevation: 2,
   },
 
   primaryButton: {
     shadowColor: COLORS.primary,
-    shadowOpacity: 0.35,
-    shadowRadius: 18,
+    shadowOpacity: 0.12,
+    shadowRadius: 8,
     shadowOffset: {
       width: 0,
-      height: 10,
+      height: 3,
     },
-    elevation: 7,
+    elevation: 2,
   },
 } as const;
 // Shared visual density for phone screens. Touch controls remain at least 44pt.
 export const UI = {
   screenPadding: 16,
-  cardPadding: 12,
+  cardPadding: 16,
   cardRadius: 12,
   pageTitle: 22,
   metricValue: 20,

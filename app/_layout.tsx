@@ -34,19 +34,19 @@ function AuthenticatedStack() {
   if (isLoading || isRedirecting) {
     return (
       <View style={styles.loadingScreen}>
-        <ActivityIndicator color="#60A5FA" size="large" />
+        <ActivityIndicator color="#0756DA" size="large" />
       </View>
     );
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: "#091321" }}><RecoveryBanner />
-    {workspaceError ? <View style={{ backgroundColor: "#442331", padding: 16 }}><Text style={{ color: "white" }}>Workspace unavailable: {workspaceError}</Text><Pressable accessibilityRole="button" onPress={() => refreshWorkspace().catch(() => {})} style={{ paddingVertical: 12 }}><Text style={{ color: "#bfdbfe", fontWeight: "700" }}>Retry connection</Text></Pressable></View> : null}
+    <View style={{ flex: 1, backgroundColor: "#F5F8FC" }}><RecoveryBanner />
+    {workspaceError ? <View style={{ backgroundColor: "#FFF0F2", padding: 16 }}><Text style={{ color: "#B42336" }}>Workspace unavailable: {workspaceError}</Text><Pressable accessibilityRole="button" onPress={() => refreshWorkspace().catch(() => {})} style={{ paddingVertical: 12 }}><Text style={{ color: "#074FBD", fontWeight: "700" }}>Retry connection</Text></Pressable></View> : null}
     <Stack
       screenOptions={{
         headerShown: false,
         contentStyle: {
-          backgroundColor: "#091321",
+          backgroundColor: "#F5F8FC",
         },
       }}
     /></View>
@@ -69,7 +69,7 @@ export default function RootLayout() {
 const styles = StyleSheet.create({
   loadingScreen: {
     alignItems: "center",
-    backgroundColor: "#091321",
+    backgroundColor: "#F5F8FC",
     flex: 1,
     justifyContent: "center",
   },

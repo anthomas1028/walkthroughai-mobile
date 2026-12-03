@@ -1,6 +1,7 @@
+import { palette } from "../constants/workspace";
+import { WorkspaceScreen } from "../components/WorkspaceScreen";
 import { useBackTo } from '../lib/back-navigation';
 import { createPolishedStyles } from "../lib/polished-styles";
-import { AppBackdrop } from "../components/AppBackdrop";
 import { ScannedBarcodes } from "../components/ScannedBarcodes";
 import type { BarcodeScan } from "../lib/barcode-scans";
 import { BarcodeSummary, type BarcodeEvidence } from "../components/BarcodeSummary";
@@ -815,7 +816,7 @@ export default function CustomerReportScreen() {
                 Last seen {formatDate(item.last_seen_at)} · Seen in {item.walkthrough_count || 0} {item.walkthrough_count === 1 ? "walkthrough" : "walkthroughs"}
               </Text>
             </View>
-            <Ionicons name="chevron-forward" size={20} color="#93C5FD" />
+            <Ionicons name="chevron-forward" size={20} color={palette.link} />
           </Pressable>
 
           <FastenalPart match={item.fastenal_match} />
@@ -829,7 +830,7 @@ export default function CustomerReportScreen() {
               pressed && item.photo_url && styles.buttonPressed,
             ]}
           >
-            <Ionicons name="image-outline" size={19} color={item.photo_url ? "#93C5FD" : "#52657D"} />
+            <Ionicons name="image-outline" size={19} color={item.photo_url ? palette.link : palette.muted} />
             <Text style={[styles.uniquePartPhotoText, !item.photo_url && styles.uniquePartPhotoTextDisabled]}>
               Latest Photo
             </Text>
@@ -959,12 +960,12 @@ export default function CustomerReportScreen() {
               </Text>
 
               <View style={styles.reviewStatusRow}>
-                <Ionicons name="alert-circle-outline" size={16} color="#F8D477" />
+                <Ionicons name="alert-circle-outline" size={16} color={palette.warning} />
                 <Text style={styles.reviewStatusText}>Missing details</Text>
               </View>
             </View>
 
-            <Ionicons name="chevron-forward" size={20} color="#93C5FD" />
+            <Ionicons name="chevron-forward" size={20} color={palette.link} />
           </Pressable>
 
           <View style={styles.reviewQuickActions}>
@@ -981,7 +982,7 @@ export default function CustomerReportScreen() {
               <Ionicons
                 name="image-outline"
                 size={18}
-                color={item.photo_url ? "#BFDBFE" : "#52657D"}
+                color={item.photo_url ? palette.link : palette.muted}
               />
               <Text
                 style={[
@@ -1067,7 +1068,7 @@ export default function CustomerReportScreen() {
                 </View>
               ) : (
                 <View style={styles.inventoryHeroBadge}>
-                  <Ionicons name="cube-outline" size={22} color="#93C5FD" />
+                  <Ionicons name="cube-outline" size={22} color={palette.link} />
                 </View>
               )}
             </View>
@@ -1104,7 +1105,7 @@ export default function CustomerReportScreen() {
                   ? "Search missing details…"
                   : "Search this report"
             }
-            placeholderTextColor="#70839D"
+            placeholderTextColor={palette.faint}
             returnKeyType="search"
             style={styles.searchInput}
           />
@@ -1133,7 +1134,7 @@ export default function CustomerReportScreen() {
                 <Ionicons
                   name="options-outline"
                   size={18}
-                  color={activeFilterCount > 0 ? "#FFFFFF" : "#BFDBFE"}
+                  color={activeFilterCount > 0 ? palette.paper : palette.link}
                 />
                 <Text
                   numberOfLines={1}
@@ -1219,7 +1220,7 @@ export default function CustomerReportScreen() {
             ]}
           >
             {isExporting ? (
-              <ActivityIndicator size="small" color="#FFFFFF" />
+              <ActivityIndicator size="small" color={palette.paper} />
             ) : (
               <Text style={styles.exportButtonText}>
                 {Platform.OS === "web" ? "Download Excel" : isUniquePartsReport ? "Export Inventory" : "Export Excel"}
@@ -1231,8 +1232,7 @@ export default function CustomerReportScreen() {
   </View>;
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <AppBackdrop variant="quiet" />
+    <WorkspaceScreen style={styles.safeArea}>
       <View style={styles.container}>
         <View style={styles.header}>
           <Pressable
@@ -1243,7 +1243,7 @@ export default function CustomerReportScreen() {
               pressed && styles.buttonPressed,
             ]}
           >
-            <Ionicons name="chevron-back" size={24} color="#FFFFFF" />
+            <Ionicons name="chevron-back" size={24} color={palette.link} />
           </Pressable>
 
           {customerLogoUrl ? (
@@ -1272,7 +1272,7 @@ export default function CustomerReportScreen() {
 
         {isLoading ? (
           <View style={styles.loadingContainer}>
-            <ActivityIndicator size="large" color="#3B82F6" />
+            <ActivityIndicator size="large" color={palette.link} />
             <Text style={styles.loadingText}>Loading report…</Text>
           </View>
         ) : (
@@ -1289,7 +1289,7 @@ export default function CustomerReportScreen() {
             refreshControl={
               <RefreshControl
                 refreshing={isRefreshing}
-                tintColor="#3B82F6"
+                tintColor={palette.blue}
                 onRefresh={() => {
                   setIsRefreshing(true);
                   loadReport(false);
@@ -1307,7 +1307,7 @@ export default function CustomerReportScreen() {
                         : "search-outline"
                   }
                   size={30}
-                  color="#52657D"
+                  color={palette.muted}
                 />
                 <Text style={styles.emptyTitle}>
                   {isUniquePartsReport
@@ -1359,7 +1359,7 @@ export default function CustomerReportScreen() {
               >
                 <Text style={styles.filterOptionText}>{areaName || "All Areas"}</Text>
                 {draftInventoryArea === areaName ? (
-                  <Ionicons name="checkmark-circle" size={22} color="#60A5FA" />
+                  <Ionicons name="checkmark-circle" size={22} color={palette.link} />
                 ) : null}
               </Pressable>
             ))}
@@ -1373,7 +1373,7 @@ export default function CustomerReportScreen() {
               >
                 <Text style={styles.filterOptionText}>{vendorName || "All Vendors"}</Text>
                 {draftInventoryVendor === vendorName ? (
-                  <Ionicons name="checkmark-circle" size={22} color="#60A5FA" />
+                  <Ionicons name="checkmark-circle" size={22} color={palette.link} />
                 ) : null}
               </Pressable>
             ))}
@@ -1420,7 +1420,7 @@ export default function CustomerReportScreen() {
                 <Text style={styles.partDetailLabel}>Last Seen</Text><Text style={styles.partDetailValue}>{formatDate(selectedPart.last_seen_at)}</Text>
               </View>
               <Pressable accessibilityRole="button" disabled={!selectedPart.photo_url} onPress={() => openPartPhoto(selectedPart)} style={({ pressed }) => [styles.viewPhotoButton, !selectedPart.photo_url && styles.disabledButton, pressed && selectedPart.photo_url && styles.buttonPressed]}>
-                <Ionicons name="image-outline" size={22} color="#FFFFFF" />
+                <Ionicons name="image-outline" size={22} color={palette.paper} />
                 <Text style={styles.viewPhotoButtonText}>View Latest Source Photo</Text>
               </Pressable>
             </ScrollView>
@@ -1479,7 +1479,7 @@ export default function CustomerReportScreen() {
                     styles.buttonPressed,
                 ]}
               >
-                <Ionicons name="image-outline" size={21} color="#FFFFFF" />
+                <Ionicons name="image-outline" size={21} color={palette.paper} />
                 <Text style={styles.reviewSourcePhotoButtonText}>
                   View Source Photo
                 </Text>
@@ -1520,7 +1520,7 @@ export default function CustomerReportScreen() {
                       editable={!isSavingReviewItem && !isRemovingReviewItem}
                       multiline={field === "description" || field === "label_text" || field === "notes"}
                       placeholder={`Enter ${label.toLowerCase()}`}
-                      placeholderTextColor="#5F728B"
+                      placeholderTextColor={palette.faint}
                       style={[
                         styles.reviewFieldInput,
                         (field === "description" ||
@@ -1547,10 +1547,10 @@ export default function CustomerReportScreen() {
                 ]}
               >
                 {isSavingReviewItem ? (
-                  <ActivityIndicator size="small" color="#FFFFFF" />
+                  <ActivityIndicator size="small" color={palette.paper} />
                 ) : (
                   <>
-                    <Ionicons name="save-outline" size={20} color="#FFFFFF" />
+                    <Ionicons name="save-outline" size={20} color={palette.paper} />
                     <Text style={styles.reviewSaveButtonText}>
                       Save Changes
                     </Text>
@@ -1574,10 +1574,10 @@ export default function CustomerReportScreen() {
                 ]}
               >
                 {isRemovingReviewItem ? (
-                  <ActivityIndicator size="small" color="#FCA5A5" />
+                  <ActivityIndicator size="small" color={palette.danger} />
                 ) : (
                   <>
-                    <Ionicons name="trash-outline" size={19} color="#FCA5A5" />
+                    <Ionicons name="trash-outline" size={19} color={palette.danger} />
                     <Text style={styles.reviewRemoveButtonText}>
                       Remove Inventory Item
                     </Text>
@@ -1610,12 +1610,12 @@ export default function CustomerReportScreen() {
           ) : null}
         </View>
       </Modal>
-    </SafeAreaView>
+    </WorkspaceScreen>
   );
 }
 
 const styles = createPolishedStyles({
-  safeArea: { flex: 1, backgroundColor: "#091321" },
+  safeArea: { flex: 1, backgroundColor: palette.canvas },
   container: { width: "100%", maxWidth: 1180, alignSelf: "center", flex: 1, paddingHorizontal: 18, paddingTop: 12 },
   header: { flexDirection: "row", alignItems: "center", marginBottom: 12 },
   backButton: {
@@ -1623,20 +1623,20 @@ const styles = createPolishedStyles({
     minHeight: 48,
     borderRadius: UI.cardRadius,
     borderWidth: 1,
-    borderColor: "#31547D",
-    backgroundColor: "#17243A",
+    borderColor: palette.line,
+    backgroundColor: palette.tint,
     alignItems: "center",
     justifyContent: "center",
     marginRight: 12,
   },
-  backText: { color: "#FFFFFF", fontSize: 34, lineHeight: 36, marginTop: -3 },
+  backText: { color: palette.link, fontSize: 34, lineHeight: 36, marginTop: -3 },
   headerLogoFrame: {
     width: 46,
     height: 46,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#D9E2EC",
-    backgroundColor: "#FFFFFF",
+    borderColor: palette.line,
+    backgroundColor: palette.paper,
     padding: 5,
     marginRight: 12,
     overflow: "hidden",
@@ -1646,13 +1646,13 @@ const styles = createPolishedStyles({
     height: "100%",
   },
   headerText: {minWidth: 0,  flex: 1 },
-  title: {flexShrink: 1,  color: "#FFFFFF", fontSize: 22, fontWeight: "900" },
-  subtitle: { color: "#94A3B8", fontSize: 13, marginTop: 3 },
+  title: {flexShrink: 1,  color: palette.ink, fontSize: 22, fontWeight: "900" },
+  subtitle: { color: palette.muted, fontSize: 13, marginTop: 3 },
   inventoryHero: {
     borderRadius: UI.cardRadius,
     borderWidth: 1,
-    borderColor: "#31547D",
-    backgroundColor: "#17283D",
+    borderColor: palette.line,
+    backgroundColor: palette.paper,
     padding: UI.cardPadding,
     marginBottom: 12,
   },
@@ -1662,19 +1662,19 @@ const styles = createPolishedStyles({
   },
   inventoryHeroText: { flex: 1, paddingRight: 12 },
   inventoryEyebrow: {
-    color: "#7DA9D8",
+    color: palette.link,
     fontSize: 12,
     fontWeight: "900",
     letterSpacing: 1,
     marginBottom: 5,
   },
   inventoryHeroTitle: {
-    color: "#FFFFFF",
+    color: palette.ink,
     fontSize: 20,
     fontWeight: "900",
   },
   inventoryHeroSubtitle: {
-    color: "#94A3B8",
+    color: palette.muted,
     fontSize: 12,
     lineHeight: 16,
     marginTop: 5,
@@ -1683,7 +1683,7 @@ const styles = createPolishedStyles({
     width: 44,
     height: 44,
     borderRadius: 14,
-    backgroundColor: "#16283D",
+    backgroundColor: palette.subtle,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -1692,8 +1692,8 @@ const styles = createPolishedStyles({
     height: 48,
     borderRadius: 13,
     borderWidth: 1,
-    borderColor: "#D9E2EC",
-    backgroundColor: "#FFFFFF",
+    borderColor: palette.line,
+    backgroundColor: palette.paper,
     padding: 5,
     overflow: "hidden",
   },
@@ -1703,19 +1703,19 @@ const styles = createPolishedStyles({
     marginTop: 15,
     paddingTop: 13,
     borderTopWidth: 1,
-    borderTopColor: "#29415E",
+    borderTopColor: palette.line,
   },
   inventoryStat: {
     flex: 1,
     alignItems: "center",
   },
   inventoryStatValue: {
-    color: "#FFFFFF",
+    color: palette.ink,
     fontSize: 21,
     fontWeight: "900",
   },
   inventoryStatLabel: {
-    color: "#8FA2BA",
+    color: palette.muted,
     fontSize: 12,
     fontWeight: "800",
     marginTop: 3,
@@ -1723,7 +1723,7 @@ const styles = createPolishedStyles({
   },
   inventoryStatDivider: {
     width: 1,
-    backgroundColor: "#29415E",
+    backgroundColor: palette.line,
     marginVertical: 2,
   },
   searchRow: { flexDirection: "row", marginBottom: 10 },
@@ -1732,21 +1732,21 @@ const styles = createPolishedStyles({
     minHeight: 44,
     borderRadius: 13,
     borderWidth: 1,
-    borderColor: "#2E4562",
-    backgroundColor: "#122033",
-    color: "#FFFFFF",
+    borderColor: palette.field,
+    backgroundColor: palette.paper,
+    color: palette.ink,
     paddingHorizontal: 13,
     marginRight: 8,
   },
   searchButton: {minHeight: 44,
     minWidth: 82,
     borderRadius: UI.cardRadius,
-    backgroundColor: "#2D6BF0",
+    backgroundColor: palette.blue,
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 12,
   },
-  searchButtonText: { color: "#FFFFFF", fontSize: 13, fontWeight: "800" },
+  searchButtonText: { color: palette.paper, fontSize: 13, fontWeight: "800" },
   filterRow: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -1761,125 +1761,125 @@ const styles = createPolishedStyles({
     minHeight: 38,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: "#2B405B",
-    backgroundColor: "#101B2C",
+    borderColor: palette.line,
+    backgroundColor: palette.subtle,
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 6,
     marginRight: 0,
   },
   lastChip: { marginRight: 0 },
-  chipSelected: { borderColor: "#3B82F6", backgroundColor: "#16396D" },
-  chipText: { color: "#8FA2BA", fontSize: 12, fontWeight: "800" },
-  chipTextSelected: { color: "#DCEBFF" },
+  chipSelected: { borderColor: palette.blue, backgroundColor: palette.tint },
+  chipText: { color: palette.muted, fontSize: 12, fontWeight: "800" },
+  chipTextSelected: { color: palette.link },
   reportToolbar: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     paddingVertical: 7,
   },
-  recordCount: { color: "#9FB0C5", fontSize: 12, fontWeight: "700" },
+  recordCount: { color: palette.muted, fontSize: 12, fontWeight: "700" },
   exportButton: {
     minWidth: 112,
     minHeight: 38,
     borderRadius: 11,
-    backgroundColor: "#176347",
+    backgroundColor: palette.blue,
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 13,
   },
-  exportButtonText: { color: "#FFFFFF", fontSize: 12, fontWeight: "900" },
+  exportButtonText: { color: palette.paper, fontSize: 12, fontWeight: "900" },
   disabledButton: { opacity: 0.55 },
   loadingContainer: { flex: 1, alignItems: "center", justifyContent: "center" },
-  loadingText: { color: "#94A3B8", fontSize: 13, marginTop: 10 },
+  loadingText: { color: palette.muted, fontSize: 13, marginTop: 10 },
   listContent: { paddingTop: 4, paddingBottom: 56 },
   recordCard: {
     borderRadius: UI.cardRadius,
     borderWidth: 1,
-    borderColor: "#283C57",
-    backgroundColor: "#122033",
+    borderColor: palette.line,
+    backgroundColor: palette.paper,
     padding: UI.cardPadding,
     marginBottom: 9,
   },
   recordHeader: { flexDirection: "row", alignItems: "center" },
   recordTitleArea: { flex: 1, paddingRight: 10 },
-  recordTitle: { flex: 1, color: "#FFFFFF", fontSize: 15, fontWeight: "900" },
-  recordArrow: { color: "#93C5FD", fontSize: 25, fontWeight: "800" },
-  partNumber: { color: "#93C5FD", fontSize: 12, marginTop: 4 },
-  recordMeta: { color: "#C1D1E5", fontSize: 12, marginTop: 9 },
+  recordTitle: { flex: 1, color: palette.ink, fontSize: 15, fontWeight: "900" },
+  recordArrow: { color: palette.link, fontSize: 25, fontWeight: "800" },
+  partNumber: { color: palette.link, fontSize: 12, marginTop: 4 },
+  recordMeta: { color: palette.ink, fontSize: 12, marginTop: 9 },
   photoWalkthrough: {
-    color: "#71849D",
+    color: palette.muted,
     fontSize: 12,
     fontWeight: "700",
     marginTop: 3,
   },
-  recordSubtext: { color: "#71849D", fontSize: 12, marginTop: 5 },
+  recordSubtext: { color: palette.muted, fontSize: 12, marginTop: 5 },
   confidenceBadge: {
     minWidth: 48,
     borderRadius: 9,
-    backgroundColor: "#193A2E",
+    backgroundColor: palette.successBg,
     alignItems: "center",
     paddingHorizontal: 8,
     paddingVertical: 6,
   },
-  confidenceText: { color: "#7DE2B3", fontSize: 12, fontWeight: "900" },
-  reviewText: { color: "#F8D477", fontSize: 12, fontWeight: "800", marginTop: 8 },
+  confidenceText: { color: palette.success, fontSize: 12, fontWeight: "900" },
+  reviewText: { color: palette.warning, fontSize: 12, fontWeight: "800", marginTop: 8 },
   emptyCard: {
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: "#283C57",
-    backgroundColor: "#122033",
+    borderColor: palette.line,
+    backgroundColor: palette.paper,
     padding: 24,
     alignItems: "center",
     marginTop: 16,
   },
-  emptyTitle: { color: "#FFFFFF", fontSize: 16, fontWeight: "900" },
-  emptyText: { color: "#8FA2BA", fontSize: 12, marginTop: 7, textAlign: "center" },
+  emptyTitle: { color: palette.ink, fontSize: 16, fontWeight: "900" },
+  emptyText: { color: palette.muted, fontSize: 12, marginTop: 7, textAlign: "center" },
   inventoryFilterRow: { flexDirection: "row", alignItems: "center", marginBottom: 8 },
-  inventoryFilterButton: { minHeight: 40, flex: 1, borderRadius: 12, borderWidth: 1, borderColor: "#2B405B", backgroundColor: "#101B2C", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, paddingHorizontal: 12 },
-  inventoryFilterButtonActive: { borderColor: "#3B82F6", backgroundColor: "#16396D" },
-  inventoryFilterButtonText: { flexShrink: 1, color: "#BFDBFE", fontSize: 12, fontWeight: "800" },
-  inventoryFilterButtonTextActive: { color: "#FFFFFF" },
-  clearFiltersButton: { minHeight: 40, paddingHorizontal: 15, borderRadius: 12, backgroundColor: "#17263A", alignItems: "center", justifyContent: "center", marginLeft: 8 },
-  clearFiltersText: { color: "#93C5FD", fontSize: 12, fontWeight: "800" },
-  uniquePartCard: { borderRadius: UI.cardRadius, borderWidth: 1, borderColor: "#283C57", backgroundColor: "#122033", marginBottom: 9, overflow: "hidden" },
+  inventoryFilterButton: { minHeight: 40, flex: 1, borderRadius: 12, borderWidth: 1, borderColor: palette.line, backgroundColor: palette.subtle, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, paddingHorizontal: 12 },
+  inventoryFilterButtonActive: { borderColor: palette.blue, backgroundColor: palette.blue },
+  inventoryFilterButtonText: { flexShrink: 1, color: palette.link, fontSize: 12, fontWeight: "800" },
+  inventoryFilterButtonTextActive: { color: palette.paper },
+  clearFiltersButton: { minHeight: 40, paddingHorizontal: 15, borderRadius: 12, backgroundColor: palette.tint, alignItems: "center", justifyContent: "center", marginLeft: 8 },
+  clearFiltersText: { color: palette.link, fontSize: 12, fontWeight: "800" },
+  uniquePartCard: { borderRadius: UI.cardRadius, borderWidth: 1, borderColor: palette.line, backgroundColor: palette.paper, marginBottom: 9, overflow: "hidden" },
   uniquePartMain: { flexDirection: "row", alignItems: "center", padding: 14 },
   uniquePartText: { flex: 1, paddingRight: 10 },
-  uniquePartTitle: { color: "#FFFFFF", fontSize: 15, lineHeight: 20, fontWeight: "900" },
-  uniquePartNumber: { color: "#93C5FD", fontSize: 12, fontWeight: "700", marginTop: 4 },
-  uniquePartMeta: { color: "#C1D1E5", fontSize: 12, marginTop: 8 },
-  uniquePartSubtext: { color: "#71849D", fontSize: 12, marginTop: 5 },
-  uniquePartPhotoButton: { minHeight: 43, borderTopWidth: 1, borderTopColor: "#283C57", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, backgroundColor: "#0F1A2A" },
-  uniquePartPhotoText: { color: "#BFDBFE", fontSize: 12, fontWeight: "800" },
-  uniquePartPhotoTextDisabled: { color: "#52657D" },
-  modalSafeArea: { flex: 1, backgroundColor: "#091321" },
-  modalHeader: { minHeight: 62, flexDirection: "row", alignItems: "center", borderBottomWidth: 1, borderBottomColor: "#26384E", paddingHorizontal: 16 },
+  uniquePartTitle: { color: palette.ink, fontSize: 15, lineHeight: 20, fontWeight: "900" },
+  uniquePartNumber: { color: palette.link, fontSize: 12, fontWeight: "700", marginTop: 4 },
+  uniquePartMeta: { color: palette.ink, fontSize: 12, marginTop: 8 },
+  uniquePartSubtext: { color: palette.muted, fontSize: 12, marginTop: 5 },
+  uniquePartPhotoButton: { minHeight: 43, borderTopWidth: 1, borderTopColor: palette.line, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, backgroundColor: palette.tint },
+  uniquePartPhotoText: { color: palette.link, fontSize: 12, fontWeight: "800" },
+  uniquePartPhotoTextDisabled: { color: palette.muted },
+  modalSafeArea: { flex: 1, backgroundColor: palette.canvas },
+  modalHeader: { minHeight: 62, flexDirection: "row", alignItems: "center", borderBottomWidth: 1, borderBottomColor: palette.line, paddingHorizontal: 16 },
   modalCloseButton: { width: 72, minHeight: 40, justifyContent: "center" },
-  modalCloseText: { color: "#93C5FD", fontSize: 14, fontWeight: "700" },
-  modalTitle: { flex: 1, color: "#FFFFFF", fontSize: 17, fontWeight: "800", textAlign: "center" },
+  modalCloseText: { color: palette.link, fontSize: 14, fontWeight: "700" },
+  modalTitle: { flex: 1, color: palette.ink, fontSize: 17, fontWeight: "800", textAlign: "center" },
   modalHeaderSpacer: { width: 72 },
   modalApplyButton: { width: 72, minHeight: 40, alignItems: "flex-end", justifyContent: "center" },
-  modalApplyText: { color: "#60A5FA", fontSize: 14, fontWeight: "900" },
+  modalApplyText: { color: palette.link, fontSize: 14, fontWeight: "900" },
   filterModalContent: { padding: 20, paddingBottom: 40 },
-  filterHelpText: { color: "#8FA2BA", fontSize: 13, lineHeight: 19, marginBottom: 8 },
-  filterSectionTitle: { color: "#FFFFFF", fontSize: 18, fontWeight: "800", marginTop: 8, marginBottom: 10 },
-  filterOption: { minHeight: 52, borderBottomWidth: 1, borderBottomColor: "#2B3E56", flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  filterOptionText: { color: "#D8E2F0", fontSize: 15 },
-  resetModalFiltersButton: { minHeight: 48, borderRadius: UI.cardRadius, borderWidth: 1, borderColor: "#31547D", alignItems: "center", justifyContent: "center", marginTop: 24 },
-  resetModalFiltersText: { color: "#93C5FD", fontSize: 14, fontWeight: "800" },
+  filterHelpText: { color: palette.muted, fontSize: 13, lineHeight: 19, marginBottom: 8 },
+  filterSectionTitle: { color: palette.ink, fontSize: 18, fontWeight: "800", marginTop: 8, marginBottom: 10 },
+  filterOption: { minHeight: 52, borderBottomWidth: 1, borderBottomColor: palette.line, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  filterOptionText: { color: palette.ink, fontSize: 15 },
+  resetModalFiltersButton: { minHeight: 48, borderRadius: UI.cardRadius, borderWidth: 1, borderColor: palette.line, alignItems: "center", justifyContent: "center", marginTop: 24 },
+  resetModalFiltersText: { color: palette.link, fontSize: 14, fontWeight: "800" },
   partDetailContent: { padding: 20, paddingBottom: 40 },
-  partDetailTitle: { color: "#FFFFFF", fontSize: 22, lineHeight: 29, fontWeight: "800" },
-  partDetailNumber: { color: "#93C5FD", fontSize: 16, fontWeight: "700", marginTop: 7 },
-  partDetailCard: { borderRadius: UI.cardRadius, borderWidth: 1, borderColor: "#2B3E56", backgroundColor: "#122033", padding: UI.cardPadding, marginTop: 18 },
-  partDetailLabel: { color: "#94A8C0", fontSize: 12, fontWeight: "700", textTransform: "uppercase", letterSpacing: 0.4, marginTop: 12 },
-  partDetailValue: { color: "#D8E2F0", fontSize: 14, lineHeight: 20, marginTop: 4 },
-  viewPhotoButton: { minHeight: UI.controlHeight, borderRadius: UI.cardRadius, backgroundColor: "#2D6BF0", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, marginTop: 16 },
-  viewPhotoButtonText: { color: "#FFFFFF", fontSize: 15, fontWeight: "800" },
+  partDetailTitle: { color: palette.ink, fontSize: 22, lineHeight: 29, fontWeight: "800" },
+  partDetailNumber: { color: palette.link, fontSize: 16, fontWeight: "700", marginTop: 7 },
+  partDetailCard: { borderRadius: UI.cardRadius, borderWidth: 1, borderColor: palette.line, backgroundColor: palette.paper, padding: UI.cardPadding, marginTop: 18 },
+  partDetailLabel: { color: palette.muted, fontSize: 12, fontWeight: "700", textTransform: "uppercase", letterSpacing: 0.4, marginTop: 12 },
+  partDetailValue: { color: palette.ink, fontSize: 14, lineHeight: 20, marginTop: 4 },
+  viewPhotoButton: { minHeight: UI.controlHeight, borderRadius: UI.cardRadius, backgroundColor: palette.blue, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, marginTop: 16 },
+  viewPhotoButtonText: { color: palette.paper, fontSize: 15, fontWeight: "800" },
   reviewCard: {
     borderRadius: UI.cardRadius,
     borderWidth: 1,
-    borderColor: "#3B4659",
-    backgroundColor: "#122033",
+    borderColor: palette.line,
+    backgroundColor: palette.paper,
     marginBottom: 9,
     overflow: "hidden",
   },
@@ -1896,7 +1896,7 @@ const styles = createPolishedStyles({
   },
   reviewCardTitle: {
     flex: 1,
-    color: "#FFFFFF",
+    color: palette.ink,
     fontSize: 15,
     lineHeight: 20,
     fontWeight: "900",
@@ -1904,29 +1904,29 @@ const styles = createPolishedStyles({
   reviewConfidenceBadge: {
     minWidth: 48,
     borderRadius: 9,
-    backgroundColor: "#2E2B1E",
+    backgroundColor: palette.warningBg,
     alignItems: "center",
     paddingHorizontal: 8,
     paddingVertical: 6,
   },
   reviewConfidenceText: {
-    color: "#F8D477",
+    color: palette.warning,
     fontSize: 12,
     fontWeight: "900",
   },
   reviewCardPartNumber: {
-    color: "#93C5FD",
+    color: palette.link,
     fontSize: 12,
     fontWeight: "700",
     marginTop: 4,
   },
   reviewCardMeta: {
-    color: "#C1D1E5",
+    color: palette.ink,
     fontSize: 12,
     marginTop: 8,
   },
   reviewCardSubtext: {
-    color: "#71849D",
+    color: palette.muted,
     fontSize: 12,
     marginTop: 5,
   },
@@ -1937,16 +1937,16 @@ const styles = createPolishedStyles({
     marginTop: 9,
   },
   reviewStatusText: {
-    color: "#F8D477",
+    color: palette.warning,
     fontSize: 12,
     fontWeight: "800",
   },
   reviewQuickActions: {
     minHeight: 44,
     borderTopWidth: 1,
-    borderTopColor: "#283C57",
+    borderTopColor: palette.line,
     flexDirection: "row",
-    backgroundColor: "#0F1A2A",
+    backgroundColor: palette.subtle,
   },
   reviewPhotoButton: {
     flex: 1,
@@ -1955,21 +1955,21 @@ const styles = createPolishedStyles({
     justifyContent: "center",
     gap: 7,
     borderRightWidth: 1,
-    borderRightColor: "#283C57",
+    borderRightColor: palette.line,
   },
   reviewPhotoButtonText: {
-    color: "#BFDBFE",
+    color: palette.link,
     fontSize: 12,
     fontWeight: "800",
   },
-  reviewPhotoButtonTextDisabled: { color: "#52657D" },
+  reviewPhotoButtonTextDisabled: { color: palette.muted },
   reviewActionButton: {minHeight: 44,
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
   },
   reviewActionButtonText: {
-    color: "#FFFFFF",
+    color: palette.link,
     fontSize: 12,
     fontWeight: "900",
   },
@@ -1978,26 +1978,26 @@ const styles = createPolishedStyles({
     flexDirection: "row",
     borderRadius: UI.cardRadius,
     borderWidth: 1,
-    borderColor: "#384A64",
-    backgroundColor: "#121F32",
+    borderColor: palette.line,
+    backgroundColor: palette.paper,
     padding: UI.cardPadding,
   },
   reviewDetailHeroText: { flex: 1, paddingRight: 12 },
   reviewDetailEyebrow: {
-    color: "#F8D477",
+    color: palette.warning,
     fontSize: 12,
     fontWeight: "900",
     letterSpacing: 1,
   },
   reviewDetailTitle: {
-    color: "#FFFFFF",
+    color: palette.ink,
     fontSize: 20,
     lineHeight: 26,
     fontWeight: "900",
     marginTop: 6,
   },
   reviewDetailSubtitle: {
-    color: "#8FA2BA",
+    color: palette.muted,
     fontSize: 12,
     lineHeight: 17,
     marginTop: 6,
@@ -2007,16 +2007,16 @@ const styles = createPolishedStyles({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 14,
-    backgroundColor: "#2E2B1E",
+    backgroundColor: palette.warningBg,
     paddingHorizontal: 10,
   },
   reviewDetailConfidenceValue: {
-    color: "#F8D477",
+    color: palette.warning,
     fontSize: 20,
     fontWeight: "900",
   },
   reviewDetailConfidenceLabel: {
-    color: "#B7A76D",
+    color: palette.warning,
     fontSize: 12,
     fontWeight: "800",
     marginTop: 3,
@@ -2024,7 +2024,7 @@ const styles = createPolishedStyles({
   reviewSourcePhotoButton: {
     minHeight: UI.controlHeight,
     borderRadius: UI.cardRadius,
-    backgroundColor: "#2D6BF0",
+    backgroundColor: palette.blue,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
@@ -2032,25 +2032,25 @@ const styles = createPolishedStyles({
     marginTop: 14,
   },
   reviewSourcePhotoButtonText: {
-    color: "#FFFFFF",
+    color: palette.paper,
     fontSize: 14,
     fontWeight: "900",
   },
   reviewEditCard: {
     borderRadius: UI.cardRadius,
     borderWidth: 1,
-    borderColor: "#2B3E56",
-    backgroundColor: "#122033",
+    borderColor: palette.line,
+    backgroundColor: palette.paper,
     padding: UI.cardPadding,
     marginTop: 14,
   },
   reviewEditHeading: {
-    color: "#FFFFFF",
+    color: palette.ink,
     fontSize: 17,
     fontWeight: "900",
   },
   reviewEditHelp: {
-    color: "#8FA2BA",
+    color: palette.muted,
     fontSize: 12,
     lineHeight: 17,
     marginTop: 5,
@@ -2058,7 +2058,7 @@ const styles = createPolishedStyles({
   },
   reviewFieldGroup: { marginTop: 13 },
   reviewFieldLabel: {
-    color: "#91A4BC",
+    color: palette.muted,
     fontSize: 12,
     fontWeight: "800",
     textTransform: "uppercase",
@@ -2069,9 +2069,9 @@ const styles = createPolishedStyles({
     minHeight: 44,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#2E4562",
-    backgroundColor: "#0E1827",
-    color: "#FFFFFF",
+    borderColor: palette.field,
+    backgroundColor: palette.paper,
+    color: palette.ink,
     fontSize: 14,
     paddingHorizontal: 12,
     paddingVertical: 10,
@@ -2083,7 +2083,7 @@ const styles = createPolishedStyles({
   reviewSaveButton: {
     minHeight: UI.controlHeight,
     borderRadius: UI.cardRadius,
-    backgroundColor: "#2D6BF0",
+    backgroundColor: palette.blue,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
@@ -2091,7 +2091,7 @@ const styles = createPolishedStyles({
     marginTop: 16,
   },
   reviewSaveButtonText: {
-    color: "#FFFFFF",
+    color: palette.paper,
     fontSize: 14,
     fontWeight: "900",
   },
@@ -2099,8 +2099,8 @@ const styles = createPolishedStyles({
     minHeight: UI.controlHeight,
     borderRadius: UI.cardRadius,
     borderWidth: 1,
-    borderColor: "#2E745D",
-    backgroundColor: "#123428",
+    borderColor: palette.line,
+    backgroundColor: palette.successBg,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
@@ -2108,7 +2108,7 @@ const styles = createPolishedStyles({
     marginTop: 10,
   },
   reviewConfirmButtonText: {
-    color: "#B9F3D9",
+    color: palette.success,
     fontSize: 14,
     fontWeight: "900",
   },
@@ -2116,8 +2116,8 @@ const styles = createPolishedStyles({
     minHeight: 48,
     borderRadius: UI.cardRadius,
     borderWidth: 1,
-    borderColor: "#60343D",
-    backgroundColor: "#2B171D",
+    borderColor: palette.dangerLine,
+    backgroundColor: palette.dangerBg,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
@@ -2125,12 +2125,12 @@ const styles = createPolishedStyles({
     marginTop: 18,
   },
   reviewRemoveButtonText: {
-    color: "#FCA5A5",
+    color: palette.danger,
     fontSize: 13,
     fontWeight: "900",
   },
   reviewRemoveHelp: {
-    color: "#7E8B9E",
+    color: palette.link,
     fontSize: 12,
     lineHeight: 15,
     textAlign: "center",

@@ -1,3 +1,4 @@
+import { palette } from "../constants/workspace";
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Image, Platform, Pressable, Text, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
@@ -6,7 +7,7 @@ import { apiFetch, API_BASE_URL } from '../lib/api';
 import { retainPhotos } from '../lib/recovery';
 import { RetakeAttempt, RetakeCandidate, retakeChanges } from '../lib/label-retake';
 
-const button = { minHeight: 46, padding: 12, backgroundColor: '#23476A', borderRadius: 10, marginTop: 8 };
+const button = { minHeight: 46, padding: 12, backgroundColor: palette.blue, borderRadius: 10, marginTop: 8 };
 export function LabelRetakePanel({ original, attempt, customer, customerId, location, onAttempt, onApply, onAttach, onBusy, blocked = false }: {
   blocked?: boolean; original: RetakeCandidate; attempt?: RetakeAttempt; customer: string; customerId?: string; location: string;
   onAttempt: (value: RetakeAttempt) => Promise<void>; onApply: (candidate: RetakeCandidate, index: number) => void; onBusy: (busy: boolean) => void;
@@ -113,25 +114,25 @@ export function LabelRetakePanel({ original, attempt, customer, customerId, loca
     } catch (error) { if (active.current) setMessage(error instanceof Error ? error.message : 'Camera unavailable. Choose an existing close-up.'); }
     finally { picking.current = false; if (active.current) { setBusy(false); onBusy(false); } }
   }
-  return <View style={{ borderWidth: 1, borderColor: '#315474', borderRadius: 12, padding: 14, marginVertical: 12 }}>
-    <Text style={{ color: '#E2E8F0', fontSize: 16, fontWeight: '700' }}>Add a label close-up</Text>
-    <Text style={{ color: '#CBD5E1', marginTop: 6 }}>Keep the original photo for context. Attach a readable close-up to this same item; no extra inventory item is created.</Text>
+  return <View style={{ borderWidth: 1, borderColor: palette.line, borderRadius: 12, padding: 14, marginVertical: 12 }}>
+    <Text style={{ color: palette.ink, fontSize: 16, fontWeight: '700' }}>Add a label close-up</Text>
+    <Text style={{ color: palette.ink, marginTop: 6 }}>Keep the original photo for context. Attach a readable close-up to this same item; no extra inventory item is created.</Text>
     {attempt?.uri && <Image source={{ uri: attempt.uri }} resizeMode="contain" style={{ width: '100%', height: 180, marginTop: 10 }} />}
-    {attempt?.qualityWarnings?.map((warning, index) => <Text key={index} style={{ color: '#FBBF24', marginTop: 6 }}>{warning}</Text>)}
-    {busy ? <View><ActivityIndicator /><Text accessibilityLiveRegion="polite" style={{ color: '#CBD5E1' }}>{message}</Text></View> : <>
-      <Pressable disabled={!allowed || blocked} accessibilityRole="button" style={[button, (!allowed || blocked) && { opacity: .45 }]} onPress={() => void pick(true)}><Text style={{ color: 'white' }}>Take label close-up</Text></Pressable>
-      <Pressable disabled={!allowed || blocked} accessibilityRole="button" style={[button, (!allowed || blocked) && { opacity: .45 }]} onPress={() => void pick(false)}><Text style={{ color: 'white' }}>Choose close-up from Photos</Text></Pressable>
-      {attempt && !attempt.candidates && <Pressable disabled={!allowed || blocked} accessibilityRole="button" style={[button, (!allowed || blocked) && { opacity: .45 }]} onPress={() => void process(attempt)}><Text style={{ color: 'white' }}>{attempt.jobId || attempt.uploadId ? 'Resume this close-up' : 'Read this close-up'}</Text></Pressable>}
-      {attempt?.jobId && !!attempt.candidates?.length && <Pressable disabled={!allowed || blocked} accessibilityRole="button" style={button} onPress={() => { void onAttach(0).then(() => setMessage('Close-up linked to this item. Save the item, then finish the walkthrough to retain both photos.')).catch(() => setMessage('The attachment could not be saved on this device. Keep this screen open and retry.')); }}><Text style={{ color: 'white', fontWeight: '700' }}>Attach photo only · keep current fields</Text></Pressable>}
-      <Text accessibilityLiveRegion="polite" style={{ color: attempt?.error ? '#FCA5A5' : '#CBD5E1', marginTop: 8 }}>{attempt?.error || message}</Text>
+    {attempt?.qualityWarnings?.map((warning, index) => <Text key={index} style={{ color: palette.warning, marginTop: 6 }}>{warning}</Text>)}
+    {busy ? <View><ActivityIndicator /><Text accessibilityLiveRegion="polite" style={{ color: palette.ink }}>{message}</Text></View> : <>
+      <Pressable disabled={!allowed || blocked} accessibilityRole="button" style={[button, (!allowed || blocked) && { opacity: .45 }]} onPress={() => void pick(true)}><Text style={{ color: palette.paper }}>Take label close-up</Text></Pressable>
+      <Pressable disabled={!allowed || blocked} accessibilityRole="button" style={[button, (!allowed || blocked) && { opacity: .45 }]} onPress={() => void pick(false)}><Text style={{ color: palette.paper }}>Choose close-up from Photos</Text></Pressable>
+      {attempt && !attempt.candidates && <Pressable disabled={!allowed || blocked} accessibilityRole="button" style={[button, (!allowed || blocked) && { opacity: .45 }]} onPress={() => void process(attempt)}><Text style={{ color: palette.paper }}>{attempt.jobId || attempt.uploadId ? 'Resume this close-up' : 'Read this close-up'}</Text></Pressable>}
+      {attempt?.jobId && !!attempt.candidates?.length && <Pressable disabled={!allowed || blocked} accessibilityRole="button" style={button} onPress={() => { void onAttach(0).then(() => setMessage('Close-up linked to this item. Save the item, then finish the walkthrough to retain both photos.')).catch(() => setMessage('The attachment could not be saved on this device. Keep this screen open and retry.')); }}><Text style={{ color: palette.paper, fontWeight: '700' }}>Attach photo only · keep current fields</Text></Pressable>}
+      <Text accessibilityLiveRegion="polite" style={{ color: attempt?.error ? palette.danger : palette.ink, marginTop: 8 }}>{attempt?.error || message}</Text>
       {attempt?.candidates?.map((candidate, index) => {
         const changes = retakeChanges(original, candidate), blanks = changes.filter(change => !change.before);
-        return <View key={index} style={{ borderTopWidth: 1, borderTopColor: '#315474', paddingTop: 12, marginTop: 12 }}>
-          <Text style={{ color: '#FBBF24', fontWeight: '700' }}>Reading {index + 1} · verify this is the same physical label</Text>
-          <Text selectable style={{ color: '#CBD5E1', marginVertical: 8 }}>{candidate.label_text || 'No readable source text'}</Text>
-          {changes.map(change => <Text selectable key={change.field} style={{ color: change.conflict ? '#FBBF24' : '#CBD5E1', marginBottom: 5 }}>{change.field.replace(/_/g, ' ')}: {change.before || '(blank)'} → {change.after}{change.conflict ? ' · conflict; existing value kept' : ''}</Text>)}
-          <Pressable disabled={blocked || !attempt.jobId || !changes.length} accessibilityRole="button" style={[button, !changes.length && { opacity: .5 }]} onPress={() => onApply(candidate, index)}><Text style={{ color: 'white' }}>Use this reading · fill {blanks.length} blank fields</Text></Pressable>
-          <Text style={{ color: '#94A3B8', marginTop: 6 }}>Existing values stay unchanged. Edit conflicting fields manually after comparing both photos.</Text>
+        return <View key={index} style={{ borderTopWidth: 1, borderTopColor: palette.line, paddingTop: 12, marginTop: 12 }}>
+          <Text style={{ color: palette.warning, fontWeight: '700' }}>Reading {index + 1} · verify this is the same physical label</Text>
+          <Text selectable style={{ color: palette.ink, marginVertical: 8 }}>{candidate.label_text || 'No readable source text'}</Text>
+          {changes.map(change => <Text selectable key={change.field} style={{ color: change.conflict ? palette.warning : palette.ink, marginBottom: 5 }}>{change.field.replace(/_/g, ' ')}: {change.before || '(blank)'} → {change.after}{change.conflict ? ' · conflict; existing value kept' : ''}</Text>)}
+          <Pressable disabled={blocked || !attempt.jobId || !changes.length} accessibilityRole="button" style={[button, !changes.length && { opacity: .5 }]} onPress={() => onApply(candidate, index)}><Text style={{ color: palette.paper }}>Use this reading · fill {blanks.length} blank fields</Text></Pressable>
+          <Text style={{ color: palette.muted, marginTop: 6 }}>Existing values stay unchanged. Edit conflicting fields manually after comparing both photos.</Text>
         </View>;
       })}
     </>}

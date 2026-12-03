@@ -1,3 +1,4 @@
+import { palette } from "../constants/workspace";
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -47,12 +48,12 @@ export function PrivateReviews({customerId, customerName, onSaved}: {
     finally { saving.current = false; setBusy(''); }
   }
   if (!reviews.length && !error) return null;
-  return <View style={{padding: 14, gap: 10, backgroundColor: '#172D43'}}>
+  return <View style={{padding: 14, gap: 10, backgroundColor: palette.paper}}>
     {reviews.map(review => <Pressable accessibilityRole="button" disabled={!!busy} key={review.job_id}
       onPress={() => void save(review)} style={{paddingVertical: 10}}>
-      <Text style={{color: 'white', fontWeight: '700'}}>{busy === review.job_id ? 'Saving…' : 'Save completed analysis to history'}</Text>
-      <Text style={{color: '#CBD5E1'}}>{review.photo_count} photos · {new Date(review.completed_at).toLocaleString()} · Private for 7 days</Text>
+      <Text style={{color: palette.ink, fontWeight: '700'}}>{busy === review.job_id ? 'Saving…' : 'Save completed analysis to history'}</Text>
+      <Text style={{color: palette.ink}}>{review.photo_count} photos · {new Date(review.completed_at).toLocaleString()} · Private for 7 days</Text>
     </Pressable>)}
-    {error ? <Pressable accessibilityRole="button" onPress={() => { setAttempt(n => n + 1); onSaved(); }}><Text style={{color:'#FCD34D'}}>{error} Tap to refresh.</Text></Pressable> : null}
+    {error ? <Pressable accessibilityRole="button" onPress={() => { setAttempt(n => n + 1); onSaved(); }}><Text style={{color:palette.warning}}>{error} Tap to refresh.</Text></Pressable> : null}
   </View>;
 }

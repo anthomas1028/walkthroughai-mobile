@@ -1,7 +1,8 @@
+import { palette } from "../constants/workspace";
+import { WorkspaceScreen } from "../components/WorkspaceScreen";
 import { useBackTo } from '../lib/back-navigation';
 import Constants from 'expo-constants';
 import { createPolishedStyles } from "../lib/polished-styles";
-import { AppBackdrop } from "../components/AppBackdrop";
 import { UI } from "../constants/design";
 import { Alert } from "../lib/alerts";
 import { Ionicons } from "@expo/vector-icons";
@@ -19,7 +20,6 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 
 import { useAuth } from "../contexts/AuthContext";
 import { API_BASE_URL, apiFetch } from "../lib/api";
@@ -143,8 +143,7 @@ export default function HelpFeedbackScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <AppBackdrop variant="quiet" />
+    <WorkspaceScreen section="help" style={styles.safeArea}>
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : undefined}
         style={styles.keyboardView}
@@ -159,7 +158,7 @@ export default function HelpFeedbackScreen() {
                 pressed && styles.buttonPressed,
               ]}
             >
-              <Ionicons name="chevron-back" size={24} color="#FFFFFF" />
+              <Ionicons name="chevron-back" size={24} color={palette.link} />
             </Pressable>
 
             <View style={styles.headerText}>
@@ -201,7 +200,7 @@ export default function HelpFeedbackScreen() {
                     ]}
                   >
                     <Ionicons
-                      color={isSelected ? "#FFFFFF" : "#93C5FD"}
+                      color={isSelected ? palette.paper : palette.link}
                       name={option.icon}
                       size={22}
                     />
@@ -239,7 +238,7 @@ export default function HelpFeedbackScreen() {
                 multiline
                 onChangeText={setMessage}
                 placeholder="Type your message here..."
-                placeholderTextColor="#94A8C0"
+                placeholderTextColor={palette.faint}
                 scrollEnabled
                 style={styles.messageInput}
                 textAlignVertical="top"
@@ -257,10 +256,10 @@ export default function HelpFeedbackScreen() {
                 ]}
               >
                 {isSending ? (
-                  <ActivityIndicator color="#FFFFFF" />
+                  <ActivityIndicator color={palette.paper} />
                 ) : (
                   <>
-                    <Ionicons color="#FFFFFF" name="send-outline" size={20} />
+                    <Ionicons color={palette.paper} name="send-outline" size={20} />
                     <Text style={styles.sendButtonText}>Send Feedback</Text>
                   </>
                 )}
@@ -273,7 +272,7 @@ export default function HelpFeedbackScreen() {
 
             <View style={styles.detailsCard}>
               <Ionicons
-                color="#60A5FA"
+                color={palette.link}
                 name="information-circle-outline"
                 size={21}
               />
@@ -287,14 +286,14 @@ export default function HelpFeedbackScreen() {
           </ScrollView>
         </View>
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </WorkspaceScreen>
   );
 }
 
 const styles = createPolishedStyles({
   safeArea: {
     flex: 1,
-    backgroundColor: "#091321",
+    backgroundColor: palette.canvas,
   },
 
   keyboardView: {
@@ -317,16 +316,16 @@ const styles = createPolishedStyles({
     width: UI.navigationSize,
     minHeight: 48,
     borderRadius: UI.cardRadius,
-    backgroundColor: "#17243A",
+    backgroundColor: palette.tint,
     borderWidth: 1,
-    borderColor: "#31547D",
+    borderColor: palette.line,
     alignItems: "center",
     justifyContent: "center",
     marginRight: 13,
   },
 
   backButtonText: {
-    color: "#FFFFFF",
+    color: palette.link,
     fontSize: 16,
     lineHeight: 36,
     fontWeight: "400",
@@ -338,14 +337,14 @@ const styles = createPolishedStyles({
   },
 
   title: {flexShrink: 1,
-    color: "#FFFFFF",
+    color: palette.ink,
     fontSize: UI.pageTitle,
     fontWeight: "800",
     letterSpacing: -0.4,
   },
 
   subtitle: {
-    color: "#94A3B8",
+    color: palette.muted,
     fontSize: 13,
     lineHeight: 18,
     marginTop: 3,
@@ -356,7 +355,7 @@ const styles = createPolishedStyles({
   },
 
   sectionLabel: {
-    color: "#60A5FA",
+    color: palette.link,
     fontSize: 12,
     fontWeight: "900",
     letterSpacing: 0.8,
@@ -367,31 +366,31 @@ const styles = createPolishedStyles({
     minHeight: 82,
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#122033",
+    backgroundColor: palette.paper,
     borderRadius: UI.cardRadius,
     borderWidth: 1,
-    borderColor: "#2B3E56",
+    borderColor: palette.line,
     padding: UI.cardPadding,
     marginBottom: 10,
   },
 
   optionCardSelected: {
-    backgroundColor: "#17283D",
-    borderColor: "#3B82F6",
+    backgroundColor: palette.tint,
+    borderColor: palette.blue,
   },
 
   optionIcon: {
     width: 44,
     height: 44,
     borderRadius: 14,
-    backgroundColor: "#172B4D",
+    backgroundColor: palette.tint,
     alignItems: "center",
     justifyContent: "center",
     marginRight: 12,
   },
 
   optionIconSelected: {
-    backgroundColor: "#2D6BF0",
+    backgroundColor: palette.blue,
   },
 
   optionTextArea: {
@@ -400,13 +399,13 @@ const styles = createPolishedStyles({
   },
 
   optionTitle: {
-    color: "#FFFFFF",
+    color: palette.ink,
     fontSize: 15,
     fontWeight: "800",
   },
 
   optionDescription: {
-    color: "#94A3B8",
+    color: palette.muted,
     fontSize: 12,
     lineHeight: 17,
     marginTop: 3,
@@ -417,33 +416,33 @@ const styles = createPolishedStyles({
     height: 22,
     borderRadius: 11,
     borderWidth: 2,
-    borderColor: "#94A8C0",
+    borderColor: palette.blue,
     alignItems: "center",
     justifyContent: "center",
   },
 
   radioOuterSelected: {
-    borderColor: "#3B82F6",
+    borderColor: palette.blue,
   },
 
   radioInner: {
     width: 10,
     height: 10,
     borderRadius: 5,
-    backgroundColor: "#3B82F6",
+    backgroundColor: palette.blue,
   },
 
   messageCard: {
-    backgroundColor: "#122033",
+    backgroundColor: palette.paper,
     borderRadius: UI.cardRadius,
     borderWidth: 1,
-    borderColor: "#2B3E56",
+    borderColor: palette.line,
     padding: UI.cardPadding,
     marginTop: 8,
   },
 
   cardLabel: {
-    color: "#60A5FA",
+    color: palette.link,
     fontSize: 12,
     fontWeight: "900",
     letterSpacing: 0.8,
@@ -451,14 +450,14 @@ const styles = createPolishedStyles({
   },
 
   cardTitle: {
-    color: "#FFFFFF",
+    color: palette.ink,
     fontSize: 18,
     fontWeight: "800",
     marginBottom: 6,
   },
 
   cardDescription: {
-    color: "#94A3B8",
+    color: palette.muted,
     fontSize: 13,
     lineHeight: 19,
     marginBottom: 13,
@@ -467,10 +466,10 @@ const styles = createPolishedStyles({
   messageInput: {
     minHeight: 150,
     borderRadius: 14,
-    backgroundColor: "#0C1524",
+    backgroundColor: palette.paper,
     borderWidth: 1,
-    borderColor: "#2B3E56",
-    color: "#FFFFFF",
+    borderColor: palette.field,
+    color: palette.ink,
     fontSize: 15,
     lineHeight: 21,
     paddingHorizontal: 14,
@@ -481,7 +480,7 @@ const styles = createPolishedStyles({
   sendButton: {
     minHeight: UI.controlHeight,
     borderRadius: UI.cardRadius,
-    backgroundColor: "#2D6BF0",
+    backgroundColor: palette.blue,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
@@ -490,13 +489,13 @@ const styles = createPolishedStyles({
   },
 
   sendButtonText: {
-    color: "#FFFFFF",
+    color: palette.paper,
     fontSize: 15,
     fontWeight: "900",
   },
 
   emailNote: {
-    color: "#94A8C0",
+    color: palette.muted,
     fontSize: 12,
     lineHeight: 16,
     textAlign: "center",
@@ -506,16 +505,16 @@ const styles = createPolishedStyles({
   detailsCard: {
     flexDirection: "row",
     alignItems: "flex-start",
-    backgroundColor: "#101A2A",
+    backgroundColor: palette.paper,
     borderRadius: UI.cardRadius,
     borderWidth: 1,
-    borderColor: "#2B3E56",
+    borderColor: palette.line,
     padding: UI.cardPadding,
     marginTop: 14,
   },
 
   detailsText: {
-    color: "#94A3B8",
+    color: palette.muted,
     flex: 1,
     fontSize: 12,
     lineHeight: 18,
@@ -523,7 +522,7 @@ const styles = createPolishedStyles({
   },
 
   versionText: {
-    color: "#52647A",
+    color: palette.muted,
     fontSize: 12,
     textAlign: "center",
     marginTop: 16,

@@ -1,6 +1,7 @@
-import { useLocalSearchParams } from 'expo-router';
+import { StatusBar } from "expo-status-bar";
+import { palette } from "../constants/workspace";
+import { useLocalSearchParams } from "expo-router";
 import { createPolishedStyles } from "../lib/polished-styles";
-import { AppBackdrop } from "../components/AppBackdrop";
 import { UI } from "../constants/design";
 import { Alert } from "../lib/alerts";
 import { Ionicons } from "@expo/vector-icons";
@@ -8,7 +9,6 @@ import * as ExpoLinking from "expo-linking";
 import { useState } from "react";
 import {
   ActivityIndicator,
-
   Image,
   KeyboardAvoidingView,
   Platform,
@@ -36,21 +36,42 @@ export default function SignInScreen() {
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const source = useLocalSearchParams<{ walkthroughId?: string; itemId?: string }>();
+  const source = useLocalSearchParams<{
+    walkthroughId?: string;
+    itemId?: string;
+  }>();
   async function requestPasswordReset() {
-    if (!email.trim()) { notify("Email required", "Enter your email address first."); return; }
+    if (!email.trim()) {
+      notify("Email required", "Enter your email address first.");
+      return;
+    }
     setIsSubmitting(true);
     try {
-      const target = new URL('https://walkthroughai.app/reset-password');
-      if (/^[1-9]\d*$/.test(source.walkthroughId || '') && /^[1-9]\d*$/.test(source.itemId || '')) {
-        target.searchParams.set('walkthroughId', source.walkthroughId!);
-        target.searchParams.set('itemId', source.itemId!);
+      const target = new URL("https://walkthroughai.app/reset-password");
+      if (
+        /^[1-9]\d*$/.test(source.walkthroughId || "") &&
+        /^[1-9]\d*$/.test(source.itemId || "")
+      ) {
+        target.searchParams.set("walkthroughId", source.walkthroughId!);
+        target.searchParams.set("itemId", source.itemId!);
       }
-      const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: target.toString() });
+      const { error } = await supabase.auth.resetPasswordForEmail(
+        email.trim(),
+        { redirectTo: target.toString() },
+      );
       if (error) throw error;
-      notify('Check your email', 'If your account exists, you will receive a password reset link.');
-    } catch (error) { notify('Password reset unavailable', error instanceof Error ? error.message : 'Try again.'); }
-    finally { setIsSubmitting(false); }
+      notify(
+        "Check your email",
+        "If your account exists, you will receive a password reset link.",
+      );
+    } catch (error) {
+      notify(
+        "Password reset unavailable",
+        error instanceof Error ? error.message : "Try again.",
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   async function submit() {
@@ -71,7 +92,7 @@ export default function SignInScreen() {
     if (isCreatingAccount && !cleanedWorkspaceName) {
       notify(
         "Workspace name required",
-        "Enter your company or team name. You can change it later."
+        "Enter your company or team name. You can change it later.",
       );
       return;
     }
@@ -98,7 +119,7 @@ export default function SignInScreen() {
         if (!data.session) {
           notify(
             "Check your email",
-            "Open the confirmation email from Walkthrough AI, then return here and sign in."
+            "Open the confirmation email from Walkthrough AI, then return here and sign in.",
           );
           setIsCreatingAccount(false);
         }
@@ -115,7 +136,7 @@ export default function SignInScreen() {
     } catch (error) {
       notify(
         isCreatingAccount ? "Unable to create account" : "Unable to sign in",
-        error instanceof Error ? error.message : "Please try again."
+        error instanceof Error ? error.message : "Please try again.",
       );
     } finally {
       setIsSubmitting(false);
@@ -124,61 +145,105 @@ export default function SignInScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <AppBackdrop variant="full" />
+      <StatusBar style="dark" />
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : undefined}
         style={styles.flex}
       >
         <ScrollView
           contentContainerStyle={styles.content}
-          keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
+          keyboardDismissMode={
+            Platform.OS === "ios" ? "interactive" : "on-drag"
+          }
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <Image
-            source={require("../assets/images/icon.png")}
-            style={styles.logo}
-          />
+          <View style={styles.brand}>
+            <Image
+              source={require("../assets/images/icon.png")}
+              style={styles.logo}
+            />
 
-          <Text style={styles.title}>Walkthrough AI</Text>
-          <Text style={styles.subtitle}>
-            {isCreatingAccount
-              ? "Create an account to begin your first walkthrough."
-              : "Sign in to begin a walkthrough or review previous walkthroughs."}
-          </Text>
-
-          <View style={styles.card}>
-            {notice ? <Text accessibilityRole="alert" style={{ color: "#BFDBFE", marginBottom: 12 }}>{notice}</Text> : null}
+            <Text style={[styles.title, { color: palette.paper }]}>
+              Walkthrough AI
+            </Text>
+          </View>
+          <View
+            style={[
+              styles.card,
+              { borderTopLeftRadius: 0, borderTopRightRadius: 0, padding: 22 },
+            ]}
+          >
+            <Text style={styles.subtitle}>
+              {isCreatingAccount
+                ? "Create an account to begin your first walkthrough."
+                : "Sign in to begin a walkthrough or review previous walkthroughs."}
+            </Text>
+            {notice ? (
+              <Text
+                accessibilityRole="alert"
+                style={{ color: palette.link, marginBottom: 12 }}
+              >
+                {notice}
+              </Text>
+            ) : null}
             {isCreatingAccount ? (
-              <View><Text style={{ color: "#b8c8db", fontSize: 13, fontWeight: "600", marginBottom: 6 }}>Company or workspace name</Text><TextInput accessibilityLabel="Company or workspace name"
-                autoCapitalize="words"
-                onChangeText={setWorkspaceName}
-                placeholder="Company or workspace name"
-                placeholderTextColor="#94A8C0"
-                style={styles.input}
-                value={workspaceName}
-              /></View>
+              <View>
+                <Text
+                  style={{
+                    color: palette.muted,
+                    fontSize: 13,
+                    fontWeight: "600",
+                    marginBottom: 6,
+                  }}
+                >
+                  Company or workspace name
+                </Text>
+                <TextInput
+                  accessibilityLabel="Company or workspace name"
+                  autoCapitalize="words"
+                  onChangeText={setWorkspaceName}
+                  placeholder="Company or workspace name"
+                  placeholderTextColor={palette.faint}
+                  style={styles.input}
+                  value={workspaceName}
+                />
+              </View>
             ) : null}
 
-            <View><Text style={{ color: "#b8c8db", fontSize: 13, fontWeight: "600", marginBottom: 6 }}>Email address</Text><TextInput accessibilityLabel="Email address"
-              autoCapitalize="none"
-              autoCorrect={false}
-              keyboardType="email-address"
-              onChangeText={setEmail}
-              placeholder="Email address"
-              placeholderTextColor="#94A8C0"
-              style={styles.input}
-              value={email}
-            /></View>
+            <View>
+              <Text
+                style={{
+                  color: palette.muted,
+                  fontSize: 13,
+                  fontWeight: "600",
+                  marginBottom: 6,
+                }}
+              >
+                Email address
+              </Text>
+              <TextInput
+                accessibilityLabel="Email address"
+                autoCapitalize="none"
+                autoCorrect={false}
+                keyboardType="email-address"
+                onChangeText={setEmail}
+                placeholder="Email address"
+                placeholderTextColor={palette.faint}
+                style={styles.input}
+                value={email}
+              />
+            </View>
 
             <View style={styles.passwordInputRow}>
-              <TextInput accessibilityLabel="Password"
+              <TextInput
+                accessibilityLabel="Password"
                 autoCapitalize="none"
                 autoCorrect={false}
                 onChangeText={setPassword}
                 onSubmitEditing={submit}
                 placeholder="Password"
-                placeholderTextColor="#94A8C0"
+                placeholderTextColor={palette.faint}
                 secureTextEntry={!isPasswordVisible}
                 style={styles.passwordInput}
                 value={password}
@@ -196,18 +261,26 @@ export default function SignInScreen() {
                 ]}
               >
                 <Ionicons
-                  color="#94A3B8"
+                  color={palette.muted}
                   name={isPasswordVisible ? "eye-off-outline" : "eye-outline"}
                   size={22}
                 />
               </Pressable>
             </View>
 
-            {!isCreatingAccount && <Pressable accessibilityRole="button" disabled={isSubmitting} onPress={() => void requestPasswordReset()} style={{minHeight:44, justifyContent:'center'}}>
-              <Text style={{color:'#93C5FD'}}>Forgot password?</Text>
-            </Pressable>}
+            {!isCreatingAccount && (
+              <Pressable
+                accessibilityRole="button"
+                disabled={isSubmitting}
+                onPress={() => void requestPasswordReset()}
+                style={{ minHeight: 44, justifyContent: "center" }}
+              >
+                <Text style={{ color: palette.link }}>Forgot password?</Text>
+              </Pressable>
+            )}
 
-            <Pressable accessibilityRole="button"
+            <Pressable
+              accessibilityRole="button"
               disabled={isSubmitting}
               onPress={submit}
               style={({ pressed }) => [
@@ -217,7 +290,7 @@ export default function SignInScreen() {
               ]}
             >
               {isSubmitting ? (
-                <ActivityIndicator color="#FFFFFF" />
+                <ActivityIndicator color={palette.paper} />
               ) : (
                 <Text style={styles.primaryButtonText}>
                   {isCreatingAccount ? "Create Workspace" : "Sign In"}
@@ -225,7 +298,8 @@ export default function SignInScreen() {
               )}
             </Pressable>
 
-            <Pressable accessibilityRole="button"
+            <Pressable
+              accessibilityRole="button"
               disabled={isSubmitting}
               onPress={() => setIsCreatingAccount((current) => !current)}
               style={({ pressed }) => [
@@ -242,9 +316,7 @@ export default function SignInScreen() {
           </View>
 
           <View style={styles.differenceSection}>
-            <Text style={styles.differenceTitle}>
-              Capture. Review. Report.
-            </Text>
+            <Text style={styles.differenceTitle}>Capture. Review. Report.</Text>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -253,57 +325,70 @@ export default function SignInScreen() {
 }
 
 const styles = createPolishedStyles({
-  safeArea: { flex: 1, backgroundColor: "#07111F" },
+  safeArea: { flex: 1, backgroundColor: palette.canvas },
   flex: { flex: 1 },
   content: {
+    width: "100%",
+    maxWidth: 480,
+    alignSelf: "center",
     flexGrow: 1,
     justifyContent: "center",
     paddingHorizontal: 24,
     paddingVertical: 18,
   },
-  logo: {
-    width: 72,
-    height: 72,
-    borderRadius: 19,
-    alignSelf: "center",
-    marginBottom: 14,
+  brand: {
+    backgroundColor: palette.navy,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 12,
+    padding: 24,
+    borderTopLeftRadius: 16,
+    borderTopRightRadius: 16,
   },
-  title: {flexShrink: 1,
-    color: "#FFFFFF",
-    fontSize: UI.pageTitle,
+  logo: {
+    width: 48,
+    height: 48,
+    borderRadius: 12,
+    alignSelf: "center",
+  },
+  title: {
+    flexShrink: 1,
+    color: palette.paper,
+    fontSize: 26,
     fontWeight: "900",
     textAlign: "center",
   },
   subtitle: {
-    color: "#B9C8D9",
+    color: palette.muted,
     fontSize: 16,
     lineHeight: 22,
     textAlign: "center",
-    marginTop: 8,
-    marginBottom: 18,
+    marginBottom: 8,
   },
   card: {
-    backgroundColor: "#101D31",
-    borderColor: "#29415F",
+    backgroundColor: palette.paper,
+    borderColor: palette.line,
     borderRadius: UI.cardRadius,
     borderWidth: 1,
     padding: UI.cardPadding,
     gap: 10,
   },
-  input: { minWidth: 0,
-    backgroundColor: "#0B1628",
-    borderColor: "#334E70",
+  input: {
+    minWidth: 0,
+    backgroundColor: palette.paper,
+    borderColor: palette.field,
     borderRadius: 14,
     borderWidth: 1,
-    color: "#FFFFFF",
+    color: palette.ink,
     fontSize: 17,
     minHeight: 50,
     paddingHorizontal: 16,
   },
   passwordInputRow: {
     alignItems: "center",
-    backgroundColor: "#0B1628",
-    borderColor: "#334E70",
+    backgroundColor: palette.paper,
+    borderColor: palette.field,
     borderRadius: 14,
     borderWidth: 1,
     flexDirection: "row",
@@ -311,7 +396,7 @@ const styles = createPolishedStyles({
   },
   passwordInput: {
     minWidth: 0,
-    color: "#FFFFFF",
+    color: palette.ink,
     flex: 1,
     fontSize: 17,
     minHeight: 48,
@@ -326,21 +411,31 @@ const styles = createPolishedStyles({
   },
   primaryButton: {
     alignItems: "center",
-    backgroundColor: "#2F6FEB",
+    backgroundColor: palette.blue,
     borderRadius: UI.cardRadius,
     justifyContent: "center",
     minHeight: UI.controlHeight,
     marginTop: 2,
   },
-  primaryButtonText: { color: "#FFFFFF", fontSize: 16, fontWeight: "800" },
-  secondaryButton: {minHeight: 44,  alignItems: "center", paddingHorizontal: 8, paddingVertical: 8 },
-  secondaryButtonText: { color: "#83B9FF", fontSize: 15, fontWeight: "700", textAlign: "center" },
+  primaryButtonText: { color: palette.paper, fontSize: 16, fontWeight: "800" },
+  secondaryButton: {
+    minHeight: 44,
+    alignItems: "center",
+    paddingHorizontal: 8,
+    paddingVertical: 8,
+  },
+  secondaryButtonText: {
+    color: palette.link,
+    fontSize: 15,
+    fontWeight: "700",
+    textAlign: "center",
+  },
   differenceSection: {
     marginTop: 16,
     paddingHorizontal: 12,
   },
   differenceTitle: {
-    color: "#A7CFFF",
+    color: palette.link,
     fontSize: 15,
     fontWeight: "800",
     letterSpacing: 0.4,
