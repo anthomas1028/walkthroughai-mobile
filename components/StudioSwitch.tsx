@@ -1,12 +1,25 @@
 import { router } from "expo-router";
 import { Text, View, Pressable } from "react-native";
+
 export function StudioSwitch({ studio = false }: { studio?: boolean }) {
   return (
     <View
-      style={{ backgroundColor: "#102E50", alignItems: "center", padding: 7 }}
+      style={{
+        backgroundColor: "#102E50",
+        alignItems: "center",
+        paddingHorizontal: 16,
+        paddingVertical: 8,
+      }}
     >
       <View
-        style={{ flexDirection: "row", width: "100%", maxWidth: 360, gap: 4 }}
+        style={{
+          flexDirection: "row",
+          width: "100%",
+          maxWidth: 306,
+          padding: 3,
+          borderRadius: 13,
+          backgroundColor: "#234363",
+        }}
       >
         {["Work", "Studio"].map((label, i) => {
           const active = studio === !!i;
@@ -15,6 +28,7 @@ export function StudioSwitch({ studio = false }: { studio?: boolean }) {
               key={label}
               accessibilityRole="button"
               accessibilityState={{ selected: active }}
+              aria-selected={active}
               disabled={active}
               onPress={() =>
                 i
@@ -25,15 +39,17 @@ export function StudioSwitch({ studio = false }: { studio?: boolean }) {
               }
               style={{
                 flex: 1,
-                paddingVertical: 11,
-                borderRadius: 9,
+                minHeight: 44,
+                justifyContent: "center",
+                paddingVertical: 6,
+                borderRadius: 10,
                 backgroundColor: active ? "white" : "transparent",
               }}
             >
               <Text
                 style={{
                   fontSize: 16,
-                  fontWeight: "700",
+                  fontWeight: "600",
                   textAlign: "center",
                   color: active ? "#123355" : "#E3ECFA",
                 }}
