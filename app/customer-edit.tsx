@@ -1,3 +1,5 @@
+import { CustomerLogo } from "../components/CustomerLogo";
+import { brandFor } from "../lib/customer-directory";
 import { useBackTo } from '../lib/back-navigation';
 import { createPolishedStyles } from "../lib/polished-styles";
 import { AppBackdrop } from "../components/AppBackdrop";
@@ -5,17 +7,15 @@ import { UI } from "../constants/design";
 import { Ionicons } from "@expo/vector-icons";
 import { Alert } from "../lib/alerts";
 import * as ImagePicker from "expo-image-picker";
-import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
 import {
   ActivityIndicator,
 
-  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
   ScrollView,
-  StyleSheet,
   Text,
   TextInput,
   View,
@@ -168,8 +168,7 @@ export default function CustomerEditScreen() {
 
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ["images"],
-      allowsEditing: true,
-      aspect: [1, 1],
+      allowsEditing: false,
       quality: 0.9,
     });
 
@@ -190,9 +189,14 @@ export default function CustomerEditScreen() {
 
     const formData = new FormData();
     if (Platform.OS === "web") {
-      const source = await fetch(asset.uri);
-      if (!source.ok) throw new Error("The selected logo could not be read. Select it again.");
-      formData.append("logo", await source.blob(), fileName);
+      try {
+        const source = await fetch(asset.uri);
+        if (!source.ok) throw new Error();
+        formData.append("logo", await source.blob(), fileName);
+      } catch {
+        Alert.alert("Unable to read logo", "Please select the image again.");
+        return;
+      }
     } else formData.append(
       "logo",
       {
@@ -253,7 +257,7 @@ export default function CustomerEditScreen() {
   function confirmRemoveCustomerLogo() {
     Alert.alert(
       "Remove company logo?",
-      `Remove the saved logo for ${savedCompanyName}?`,
+      `Remove the uploaded logo for ${savedCompanyName}? The directory will show ${brandFor(savedCompanyName) ? "the default logo" : "initials"}.`,
       [
         { text: "Keep Logo", style: "cancel" },
         {
@@ -585,25 +589,13 @@ export default function CustomerEditScreen() {
 
                   <View style={styles.logoCard}>
                     <View style={styles.logoPreview}>
-                      {logoUrl ? (
-                        <Image
-                          resizeMode="contain"
-                          source={{ uri: logoUrl }}
-                          style={styles.logoImage}
-                        />
-                      ) : (
-                        <View style={styles.logoPlaceholder}>
-                          <Text style={styles.logoPlaceholderText}>
-                            {companyName.trim().slice(0, 2).toUpperCase() || "CO"}
-                          </Text>
-                        </View>
-                      )}
+                      <CustomerLogo key={logoUrl} name={savedCompanyName || companyName} uri={logoUrl} size={48} />
                     </View>
 
                     <View style={styles.logoActions}>
                       <Text style={styles.logoTitle}>Company Logo</Text>
                       <Text style={styles.logoDescription}>
-                        Add a customer or company logo for profiles and reports.
+                        {!logoUrl && brandFor(savedCompanyName) ? "Showing the default logo. Upload your own to replace it and include it in reports." : "Add a logo for the customer profile and reports."}
                       </Text>
 
                       <View style={styles.logoButtonRow}>
@@ -1180,24 +1172,6 @@ const styles = createPolishedStyles({
     marginRight: 13,
   },
 
-  logoImage: {
-    width: "100%",
-    height: "100%",
-  },
-
-  logoPlaceholder: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "#17243A",
-  },
-
-  logoPlaceholderText: {
-    color: "#BFDBFE",
-    fontSize: 22,
-    fontWeight: "900",
-  },
-
   logoActions: {
     flex: 1,
   },
@@ -1217,12 +1191,12 @@ const styles = createPolishedStyles({
   },
 
   logoButtonRow: {
-    flexDirection: "row",
+    flexDirection: "row", flexWrap: "wrap", gap: 8,
     alignItems: "center",
   },
 
   logoButton: {
-    minHeight: 38,
+    minHeight: 44,
     borderRadius: 11,
     borderWidth: 1,
     borderColor: "#31547D",
@@ -1239,7 +1213,7 @@ const styles = createPolishedStyles({
   },
 
   removeLogoButton: {
-    minHeight: 38,
+    minHeight: 44,
     borderRadius: 11,
     borderWidth: 1,
     borderColor: "#7F1D1D",
@@ -1247,7 +1221,6 @@ const styles = createPolishedStyles({
     paddingHorizontal: 12,
     alignItems: "center",
     justifyContent: "center",
-    marginLeft: 8,
   },
 
   removeLogoButtonText: {

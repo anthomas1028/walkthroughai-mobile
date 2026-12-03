@@ -1,3 +1,5 @@
+import { CustomerLogo } from "../components/CustomerLogo";
+import { brandFor } from "../lib/customer-directory";
 import { useBackTo } from '../lib/back-navigation';
 import { createPolishedStyles } from "../lib/polished-styles";
 import { AppBackdrop } from "../components/AppBackdrop";
@@ -10,10 +12,8 @@ import {
   ActivityIndicator,
 
   FlatList,
-  Image,
   Pressable,
   RefreshControl,
-  StyleSheet,
   Text,
   View,
   useWindowDimensions,
@@ -292,7 +292,7 @@ export default function CustomerDashboardScreen() {
                   <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/shared', params: { customerId: String(customerId), customerName: name } })} style={{backgroundColor:'#183655',padding:14,borderRadius:12,minHeight:46}}><Text style={{color:'#D6E8FF',textAlign:'center',fontWeight:'700'}}>Team walkthrough & customer access</Text></Pressable>
                   <View style={{ flexDirection: "row", gap: 12 }}>{[{ label: "History", route: "/history" }, { label: "Edit customer", route: "/customer-edit" }].map(action => <Pressable key={action.route} accessibilityRole="button" onPress={() => router.push({ pathname: action.route as any, params: { customerId: String(customerId), customerName: name } })} style={{ flex: 1, minHeight: 44, paddingVertical: 10, paddingHorizontal: 12, justifyContent: "center", borderRadius: UI.cardRadius, backgroundColor: "#1b2c43" }}><Text style={{ color: "#bfdbfe", textAlign: "center", fontWeight: "600" }}>{action.label}</Text></Pressable>)}</View>
                 </View> : null}
-                {(isReadOnly || dashboard.customer.logo_url || dashboard.customer.contact_name || dashboard.customer.email || dashboard.customer.notes) ? <View style={s.customerCard}>
+                {(isReadOnly || brandFor(dashboard.customer.company_name) || dashboard.customer.logo_url || dashboard.customer.contact_name || dashboard.customer.email || dashboard.customer.notes) ? <View style={s.customerCard}>
                   {isReadOnly ? (
                     <Text style={s.demoLabel}>
                       {dashboard.is_demo ? 'DEMO CUSTOMER · READ ONLY' : 'SHARED CUSTOMER · HISTORY ACCESS'}
@@ -300,16 +300,9 @@ export default function CustomerDashboardScreen() {
                   ) : null}
 
                   <View style={s.customerIdentityRow}>
-                    {dashboard.customer.logo_url ? (
-                      <View style={s.logoFrame}>
-                        <Image
-                          source={{ uri: dashboard.customer.logo_url }}
-                          style={s.logoImage}
-                          resizeMode="contain"
-                        />
-                      </View>
-                    ) : null}
-
+                    <View style={s.logoFrame}>
+                      <CustomerLogo name={dashboard.customer.company_name} uri={dashboard.customer.logo_url} size={44} />
+                    </View>
                     <View style={s.customerText}>
                       <Text style={s.customerName}>
                         {dashboard.customer.company_name}
@@ -615,10 +608,6 @@ const s = createPolishedStyles({
     padding: 7,
     marginRight: 14,
     overflow: "hidden",
-  },
-  logoImage: {
-    width: "100%",
-    height: "100%",
   },
   customerText: {minWidth: 0,
     flex: 1,
