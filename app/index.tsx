@@ -1,3 +1,5 @@
+import { StudioSwitch } from "../components/StudioSwitch";
+import { showStudio } from "../lib/studio/visibility";
 import { CustomerLogo } from "../components/CustomerLogo";
 import { DirectoryNavigation } from "../components/DirectoryNavigation";
 import { directoryLayout } from "../lib/customer-directory";
@@ -626,6 +628,7 @@ export default function HomeScreen() {
           onHome={home}
         />
         <View style={styles.canvas}>
+          {showStudio(session?.user.id) ? <StudioSwitch /> : null}
           <View style={styles.content}>
             {showNewCustomerForm ? (
               <View style={[styles.flex, { paddingHorizontal: layout.padding, paddingTop: 18 }]}>
