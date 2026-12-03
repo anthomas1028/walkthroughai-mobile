@@ -11,6 +11,12 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Redirect } from "expo-router";
 import { useAuth } from "../contexts/AuthContext";
 import { Alert } from "../lib/alerts";
+import {
+  ProjectTypes,
+  Projects,
+  LocalNote,
+  Disclosure,
+} from "../components/StudioProjects";
 import { StudioSwitch } from "../components/StudioSwitch";
 import { Button, Field, s } from "../components/StudioControls";
 import { Review } from "../components/StudioReview";
@@ -33,8 +39,10 @@ export default function Studio() {
     uid = session?.user.id;
   if (!uid || !showStudio(uid)) return <Redirect href="/" />;
   return (
-    <SafeAreaView style={s.page}>
-      <StudioSwitch studio />
+    <SafeAreaView edges={["bottom", "left", "right"]} style={s.page}>
+      <SafeAreaView edges={["top"]} style={{ backgroundColor: "#102E50" }}>
+        <StudioSwitch studio />
+      </SafeAreaView>
       <Desk key={uid} uid={uid} />
     </SafeAreaView>
   );
@@ -44,6 +52,7 @@ function Desk({ uid }: { uid: string }) {
     [job, setJob] = useState<Job>(),
     [vision, setVision] = useState(false),
     [paid, setPaid] = useState(false);
+  const [creating, setCreating] = useState(false);
   const [busy, setBusy] = useState(""),
     [error, setError] = useState(""),
     [retry, setRetry] = useState(0),
@@ -176,6 +185,7 @@ function Desk({ uid }: { uid: string }) {
     await local(uid, id, JSON.stringify(j));
     await saveCatalog({ ...c, jobs: [{ id, name: j.name }, ...c.jobs] });
     setJob(j);
+    setCreating(false);
     setName("");
     setPaid(false);
     setSaving("Saved on this device");
@@ -273,6 +283,23 @@ function Desk({ uid }: { uid: string }) {
     included = all.filter((x) => !x.r.omit),
     issues = included.filter((x) => x.duplicate || x.missing || x.r.review);
   const clean = job?.kind === "cleanup";
+  const listing = !job && !creating && c.jobs.length > 0;
+  function navigate(showForm: boolean) {
+    setJob(undefined);
+    setCreating(showForm);
+    setError("");
+    top();
+  }
+  function openProject(id: string) {
+    void run("Opening…", async () => {
+      const data = await local(uid, id);
+      if (!data) throw Error("Draft missing on this device.");
+      setJob(JSON.parse(data));
+      setPaid(false);
+      setSaving("Saved on this device");
+      top();
+    });
+  }
   return (
     <KeyboardAvoidingView
       style={{ flex: 1 }}
@@ -283,8 +310,14 @@ function Desk({ uid }: { uid: string }) {
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={s.wrap}
       >
-        <Text style={s.eyebrow}>Studio / Private</Text>
-        <Text style={s.title}>{job?.name || "Client projects"}</Text>
+        <View style={[s.row, { justifyContent: "space-between" }]}>
+          <Text accessibilityRole="header" style={[s.title, { flexShrink: 1 }]}>
+            {job?.name || (listing ? "Projects" : "New project")}
+          </Text>
+          {!busy && !listing && c.jobs.length > 0 && (
+            <Button title="All projects" on={() => navigate(false)} />
+          )}
+        </View>
         {!!error && <Text style={s.warning}>{error}</Text>}
         {!!busy ? (
           <View style={s.card}>
@@ -299,71 +332,38 @@ function Desk({ uid }: { uid: string }) {
               />
             )}
           </View>
+        ) : listing ? (
+          <>
+            <Button title="New project" primary on={() => navigate(true)} />
+            <Projects jobs={c.jobs} open={openProject} />
+            <LocalNote />
+          </>
         ) : !job ? (
           <>
-            <Text style={s.text}>
-              Only this browser or device holds your drafts. Keep a copy of
-              every export before clearing local data.
-            </Text>
-            {c.jobs.length > 0 && (
-              <View style={s.card}>
-                <Text style={s.h}>Recent projects</Text>
-                {c.jobs.map((j) => (
-                  <Button
-                    key={j.id}
-                    title={j.name}
-                    on={() =>
-                      run("Opening…", async () => {
-                        const data = await local(uid, j.id);
-                        if (!data) throw Error("Draft missing on this device.");
-                        setJob(JSON.parse(data));
-                        setPaid(false);
-                        setSaving("Saved on this device");
-                        top();
-                      })
-                    }
-                  />
-                ))}
-              </View>
-            )}
-            <View style={s.card}>
-              <Text style={s.h}>Start a project</Text>
-              <Field label="Project name" value={name} on={setName} />
-              <Text style={s.label}>What are you delivering?</Text>
-              <View style={s.row}>
-                {[...presets, ...c.templates].map((t, i) => (
-                  <Button
-                    key={i}
-                    title={t.name}
-                    primary={template === t}
-                    on={() => choose(t)}
-                  />
-                ))}
-              </View>
-              {template.kind === "serial" ? (
+            <Field
+              label="Project name"
+              placeholder="e.g. Warehouse equipment"
+              value={name}
+              on={setName}
+            />
+            <ProjectTypes
+              templates={c.templates}
+              selected={template}
+              choose={choose}
+            />
+            {template.kind === "custom" && (
+              <View style={{ gap: 12 }}>
+                <Field
+                  label="Column names, separated by commas"
+                  value={columns}
+                  on={setColumns}
+                  multi
+                />
                 <Text style={s.text}>
-                  One device per photo. Capture the asset tag, device and serial
-                  number. Check each reading against the label.
+                  Match the printed labels, or use a single Text column for the
+                  full page.
                 </Text>
-              ) : template.kind === "cleanup" ? (
-                <Text style={s.text}>
-                  Import CSV or a single Excel sheet with headers and values.
-                  Clean extra spaces, compare duplicates and choose which rows
-                  to keep. Exports preserve identifiers as text.
-                </Text>
-              ) : (
-                <>
-                  <Field
-                    label="Column names, separated by commas"
-                    value={columns}
-                    on={setColumns}
-                    multi
-                  />
-                  <Text style={s.text}>
-                    Standard reading looks for printed labels matching your
-                    columns, such as Model followed by a colon and a value. Use
-                    one Text column for transcription.
-                  </Text>
+                <Disclosure label="Instructions and template settings">
                   <Field
                     label={
                       vision
@@ -375,7 +375,7 @@ function Desk({ uid }: { uid: string }) {
                     multi
                   />
                   <Button
-                    title="Save columns as a reusable template"
+                    title="Save as template"
                     on={() =>
                       run("Saving…", async () => {
                         const t = {
@@ -397,38 +397,30 @@ function Desk({ uid }: { uid: string }) {
                       })
                     }
                   />
-                </>
-              )}
-              <Button
-                title="Create project"
-                primary
-                on={() => run("Creating…", create)}
-              />
-            </View>
+                </Disclosure>
+              </View>
+            )}
+            <Button
+              title="Create project"
+              primary
+              disabled={!name.trim()}
+              on={() => run("Creating…", create)}
+            />
+            <LocalNote />
           </>
         ) : (
           <>
-            <View style={s.row}>
-              <Button
-                title="All projects"
-                on={() => {
-                  setJob(undefined);
-                  setError("");
-                  top();
-                }}
-              />
-              <Text style={s.text}>{saving}</Text>
-            </View>
+            <Text style={s.text}>{saving}</Text>
             <View style={s.card}>
               <Text style={s.h}>
                 {clean ? "Import spreadsheets" : "Add source files"}
               </Text>
               <Text style={s.text}>
                 {clean
-                  ? "CSV or single-sheet XLSX. Up to 2,000 rows and 20 columns."
-                  : "Photos or PDF. Each page counts as a source. Excel includes resized copies of the photos."}{" "}
-                Up to 40 sources, 12 MB each. Split large batches. Keep Studio
-                open during import.
+                  ? "Choose a CSV or single-sheet Excel file."
+                  : job.kind === "serial"
+                    ? "Use one device per photo. Check the serial against the label."
+                    : "Choose photos or a PDF to turn into a spreadsheet."}
               </Text>
               {!!job.instructions && (
                 <Text style={s.text}>{job.instructions}</Text>
@@ -453,13 +445,6 @@ function Desk({ uid }: { uid: string }) {
                         )
                   }
                 />
-              )}
-              {!clean && !paid && (
-                <Text style={s.text}>
-                  Standard text recognition is on. Check small print,
-                  handwriting and similar characters. Custom instructions are
-                  for your review.
-                </Text>
               )}
               <View style={s.row}>
                 <Button
@@ -486,6 +471,23 @@ function Desk({ uid }: { uid: string }) {
                   />
                 )}
               </View>
+              <Disclosure label="File limits and tips">
+                <Text style={s.text}>
+                  Keep Studio open during import. Use up to 40 sources per
+                  project and 12 MB per file. Split larger batches.
+                </Text>
+                <Text style={s.text}>
+                  {clean
+                    ? "Use headers and values only, up to 2,000 rows and 20 columns. Identifiers are saved as text."
+                    : "Each PDF page counts as one source. Excel includes a resized copy of every included photo."}
+                </Text>
+                {!clean && !paid && (
+                  <Text style={s.text}>
+                    Check small print and handwriting. Standard text recognition
+                    leaves custom instructions for your review.
+                  </Text>
+                )}
+              </Disclosure>
               {job.failures.length > 0 && (
                 <>
                   <Text style={s.warning}>{job.failures.join("\n")}</Text>
@@ -526,29 +528,29 @@ function Desk({ uid }: { uid: string }) {
               </>
             )}
             <View style={s.card}>
-              <Text style={s.h}>Private project costs</Text>
-              <Text style={s.text}>
-                Enter all costs, including platform fees. These figures stay out
-                of Excel. Recorded vision tokens for successful imports ·{" "}
-                {job.tokens}
-              </Text>
-              <Field
-                label="Client price ($)"
-                value={job.fee}
-                on={(fee) => update({ ...job, fee })}
-                money
-              />
-              <Field
-                label="Total costs ($)"
-                value={job.cost}
-                on={(cost) => update({ ...job, cost })}
-                money
-              />
-              <Text style={s.h}>
-                {job.fee && job.cost && Number.isFinite(+job.fee - +job.cost)
-                  ? "Estimated net $" + (+job.fee - +job.cost).toFixed(2)
-                  : "Enter both amounts for estimated net"}
-              </Text>
+              <Disclosure label="Private project costs">
+                <Text style={s.text}>
+                  Include platform fees. These amounts stay out of the workbook.{" "}
+                  {job.tokens > 0 ? "Vision tokens used · " + job.tokens : ""}
+                </Text>
+                <Field
+                  label="Client price ($)"
+                  value={job.fee}
+                  on={(fee) => update({ ...job, fee })}
+                  money
+                />
+                <Field
+                  label="Total costs ($)"
+                  value={job.cost}
+                  on={(cost) => update({ ...job, cost })}
+                  money
+                />
+                <Text style={s.h}>
+                  {job.fee && job.cost && Number.isFinite(+job.fee - +job.cost)
+                    ? "Estimated net $" + (+job.fee - +job.cost).toFixed(2)
+                    : "Enter both amounts for estimated net"}
+                </Text>
+              </Disclosure>
             </View>
             <Button
               danger
