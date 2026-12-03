@@ -69,7 +69,7 @@ export const presets: Template[] = [
 const base = "https://walkthroughai-studio.onrender.com";
 export async function api(
   uid: string,
-  path: "access" | "read" | "export",
+  path: "access" | "read" | "export" | "v2",
   body?: unknown,
 ) {
   const {
@@ -93,7 +93,10 @@ export async function api(
       const detail = await response.json().catch(() => ({}));
       throw Error(detail.error || "Studio is unavailable. Try again shortly.");
     }
-    return path === "export" ? await response.blob() : await response.json();
+    return path === "export" ||
+      (path === "v2" && (body as any)?.action === "export")
+      ? await response.blob()
+      : await response.json();
   } finally {
     clearTimeout(timer);
   }
@@ -114,9 +117,13 @@ export function records(j: Job) {
       key:
         j.kind === "serial"
           ? r.values[2].trim().toLowerCase()
-          : JSON.stringify(
-              r.values.map((v) => v.trim().toLowerCase().replace(/\s+/g, " ")),
-            ),
+          : !r.values.some((v) => v.trim())
+            ? ""
+            : JSON.stringify(
+                r.values.map((v) =>
+                  v.trim().toLowerCase().replace(/\s+/g, " "),
+                ),
+              ),
     })),
   );
   const counts = new Map<string, number>();

@@ -67,7 +67,7 @@ export async function select(mode: string, cleanup: boolean): Promise<Input[]> {
           quality: 0.95,
           mediaTypes: ["images"],
           allowsMultipleSelection: true,
-          selectionLimit: 40,
+          selectionLimit: 500,
         });
   return (result.assets || []).map((a, i) => ({
     name: a.fileName || "Capture-" + (i + 1) + ".jpg",

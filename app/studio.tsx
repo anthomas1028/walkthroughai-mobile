@@ -19,6 +19,7 @@ import {
 } from "../components/StudioProjects";
 import { StudioSwitch } from "../components/StudioSwitch";
 import { Button, Field, s } from "../components/StudioControls";
+import { StudioDesk } from "../components/StudioDesk";
 import { Review } from "../components/StudioReview";
 import { showStudio } from "../lib/studio/visibility";
 import {
@@ -35,6 +36,7 @@ import { select, share } from "../lib/studio/io";
 const message = (e: unknown) =>
   e instanceof Error ? e.message : "Please retry.";
 export default function Studio() {
+  const [legacy, showLegacy] = useState(false);
   const { session } = useAuth(),
     uid = session?.user.id;
   if (!uid || !showStudio(uid)) return <Redirect href="/" />;
@@ -43,11 +45,15 @@ export default function Studio() {
       <SafeAreaView edges={["top"]} style={{ backgroundColor: "#102E50" }}>
         <StudioSwitch studio />
       </SafeAreaView>
-      <Desk key={uid} uid={uid} />
+      {legacy ? (
+        <Desk key={uid} uid={uid} back={() => showLegacy(false)} />
+      ) : (
+        <StudioDesk key={uid} uid={uid} legacy={() => showLegacy(true)} />
+      )}
     </SafeAreaView>
   );
 }
-function Desk({ uid }: { uid: string }) {
+function Desk({ uid, back }: { uid: string; back: () => void }) {
   const [catalog, setCatalog] = useState<Catalog>(),
     [job, setJob] = useState<Job>(),
     [vision, setVision] = useState(false),
@@ -310,6 +316,7 @@ function Desk({ uid }: { uid: string }) {
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={s.wrap}
       >
+        {!busy && <Button title="Back to Studio projects" on={back} />}
         <View style={[s.row, { justifyContent: "space-between" }]}>
           <Text accessibilityRole="header" style={[s.title, { flexShrink: 1 }]}>
             {job?.name || (listing ? "Projects" : "New project")}
