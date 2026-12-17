@@ -85,7 +85,7 @@ function fixture(existing = [], options = {}) {
       ({
         react,
         "../constants/workspace": require("./load-workspace.cjs"),
-        "react-native-safe-area-context": { SafeAreaView: "Safe" },
+        "react-native-safe-area-context": { useSafeAreaInsets: () => ({ top: 59, bottom: 34, left: 0, right: 0 }) },
         "react/jsx-runtime": { jsx, jsxs: jsx },
         "expo-haptics": {
           notificationAsync: async (value) => feedback.push(value),
@@ -331,6 +331,53 @@ function fixture(existing = [], options = {}) {
   function reader(f) {
     return f.nodes(f.render(), "Camera")[0].props.onBarcodeScanned;
   }
+  const qr = { data: "*BN00000TEST01", type: "qr" };
+  const qrFixture = fixture([], { continuous: true, allowLabelPhoto: true });
+  start(qrFixture);
+  const getTypes = () => qrFixture.nodes(qrFixture.render(), "Camera")[0].props.barcodeScannerSettings.barcodeTypes;
+  assert(getTypes().includes("qr") && getTypes().includes("code128"));
+  assert(qrFixture.nodes(qrFixture.render(), "View").some(v => v.props.style?.[1]?.paddingTop === 59));
+  const oldAuto = reader(qrFixture);
+  button(qrFixture, "Barcode only").onPress();
+  assert(!getTypes().includes("qr"));
+  oldAuto(qr);
+  reader(qrFixture)(qr);
+  assert(reader(qrFixture), "A QR must never take a barcode-only slot");
+  button(qrFixture, "QR code only").onPress();
+  assert.deepEqual([...getTypes()], ["qr"]);
+  reader(qrFixture)({ data: "OTHER", type: "code128" });
+  reader(qrFixture)(qr);
+  assert(JSON.stringify(qrFixture.render()).includes("QR code detected"));
+  assert.equal(qrFixture.attachments.length, 0);
+  button(qrFixture, "Increase counted quantity").onPress();
+  await button(qrFixture, "Save & next").onPress();
+  assert.equal(qrFixture.attachments[0].quantity, 2);
+  assert.equal(qrFixture.attachments[0].value, qr.data);
+  assert.equal(qrFixture.attachments[0].type, "qr");
+  assert.deepEqual([...getTypes()], ["qr"]);
+  reader(qrFixture)(qr);
+  assert(reader(qrFixture), "Skip an already saved QR while it remains visible");
+  button(qrFixture, "Detect both formats").onPress();
+  button(qrFixture, "Auto-save single items").onPress();
+  reader(qrFixture)({ data: "000023", type: "qr" });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(qrFixture.attachments[1].value, "000023");
+  reader(qrFixture)({ data: "https://example.invalid/part", type: "qr" });
+  assert.equal(qrFixture.attachments.length, 2, "Links require explicit review");
+  assert(JSON.stringify(qrFixture.render()).includes("https://example.invalid/part"));
+  button(qrFixture, "Scan again").onPress();
+  reader(qrFixture)({ data: "bad\ncode", type: "qr" });
+  assert(reader(qrFixture));
+  assert.throws(() => scans.scannedBarcode("x".repeat(513), "qr"));
+  const single = fixture();
+  start(single);
+  reader(single)(qr);
+  await button(single, "Attach code to this item").onPress();
+  assert.equal(single.attachments[0].value, qr.data);
+  const withQR = scans.attachBarcode(original, single.attachments[0]);
+  assert.equal(withQR.part_number, original.part_number);
+  assert.equal(scans.removeBarcode(withQR, single.attachments[0]).notes, original.notes);
+  console.log("PASS: Auto, QR and barcode filters, review, counts, re-scans, link confirmation and QR attachment.");
   const first = { data: "0012000018770", type: "ean13" },
     equivalent = { data: "012000018770", type: "upc_a" },
     second = { data: "0000456", type: "code128" };

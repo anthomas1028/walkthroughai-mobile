@@ -801,7 +801,7 @@ export default function WalkthroughPhotoScreen() {
       if (photos.length === 0 && scanCount === 0) {
         Alert.alert(
           "Add a photo or scan",
-          "Add inventory photos or scan a barcode before continuing."
+          "Add inventory photos or scan a barcode or QR code before continuing."
         );
         return;
       }
@@ -1094,7 +1094,7 @@ export default function WalkthroughPhotoScreen() {
                   </View>
                   <BarcodeScanner key={`${group.id}-${scannerEpoch}`} continuous allowLabelPhoto existing={group.scans || []} otherScans={groups.filter(other => other.id !== group.id).flatMap(other => other.scans || [])}
                     blocked={!draftReady || isContinuing || isOpeningPicker || (scanningArea !== null && scanningArea !== group.id)}
-                    title={`Scan in ${group.name}`} attachLabel="Save scan in this area" contextText="Scan, set quantity, and optionally photograph the same label. Save & next continues scanning. Works offline."
+                    title={`Scan in ${group.name}`} attachLabel="Save scan in this area" contextText="Set the quantity and add a label photo if you need the printed part number. Scans work offline."
                     onBusy={busy => setScanningArea(busy ? group.id : null)} onAttach={(scan, photo) => captureBarcode(group.id, scan, photo)} />
                   <ScannedBarcodes scans={group.scans} onRemove={!isOpeningPicker && scanningArea === null ? scan => setGroups(current => current.map(area => area.id === group.id ? { ...area, scans: (area.scans || []).filter(value => scanKey(value) !== scanKey(scan)) } : area)) : undefined} />
                 </View>
@@ -1140,7 +1140,7 @@ export default function WalkthroughPhotoScreen() {
                 (photos.length === 0 && scanCount === 0) && styles.continueButtonTextDisabled,
               ]}
             >
-              {isContinuing ? "Opening review…" : photos.length === 0 && scanCount === 0 ? "Add Photos or Scan a Barcode" : `Review capture · ${photos.length} photos · ${scanCount} scans`}
+              {isContinuing ? "Opening review…" : photos.length === 0 && scanCount === 0 ? "Add photos or scan a code" : `Review capture · ${photos.length} photos · ${scanCount} scans`}
             </Text>
           </Pressable>
         </View>}

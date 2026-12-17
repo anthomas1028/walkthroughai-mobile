@@ -5,10 +5,10 @@ export function isScanReference(photo: string | null | undefined) { return !!pho
 export function captureScanRows(groups: ScanGroup[]) {
   const photos = groups.flatMap(group => group.photos || []);
   return groups.flatMap(group => (group.scans || []).map(scan => attachBarcode({
-    photo: scan.labelPhotoId && photos.some(photo => photo.id === scan.labelPhotoId) ? `photo_${String(photos.findIndex(photo => photo.id === scan.labelPhotoId) + 1).padStart(3, '0')}.jpg` : `scan_${scan.id}`, location: group.name, description: `Barcode scan · ${displayBarcode(scan.value)}`,
+    photo: scan.labelPhotoId && photos.some(photo => photo.id === scan.labelPhotoId) ? `photo_${String(photos.findIndex(photo => photo.id === scan.labelPhotoId) + 1).padStart(3, '0')}.jpg` : `scan_${scan.id}`, location: group.name, description: `${scan.type === 'qr' ? 'QR code' : 'Barcode scan'} · ${displayBarcode(scan.value)}`,
     part_number: '', manufacturer_part_number: '', vendor_part_number: '', customer_part_number: '', fastenal_part_number: '',
     manufacturer: '', vendor: '', size_specification: '', package_quantity: '', label_text: '', confidence: 0,
-    notes: scan.labelPhotoId && photos.some(photo => photo.id === scan.labelPhotoId) ? 'Barcode with employee-attached label photo. Verify product details.' : 'Captured barcode only. Product and number type require employee review; no source photo was taken.',
+    notes: scan.labelPhotoId && photos.some(photo => photo.id === scan.labelPhotoId) ? 'Code with an attached label photo. Verify product details.' : 'Code only. Verify the product and number type against the label.',
     is_confirmed: false, review_needed: true,
   }, scan)));
 }

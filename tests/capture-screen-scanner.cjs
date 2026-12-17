@@ -10,6 +10,20 @@ assert.equal(rows[0].photo, 'scan_stable-1'); assert.equal(rows[0].scanned_barco
 assert.equal(rows[0].part_number, ''); assert.equal(rows[0].manufacturer_part_number, ''); assert.equal(rows[0].fastenal_part_number, '');
 assert.equal(capture.captureScanRows([JSON.parse(JSON.stringify(group))])[0].photo, rows[0].photo);
 
+const qr = { ...scans.scannedBarcode('*BN00000TEST01', 'qr'), quantity: 5 };
+const rack = capture.addAreaScan({ name: 'Rack 2', photos: [] }, qr, 'qr-test');
+const qrRows = capture.captureScanRows([JSON.parse(JSON.stringify(rack))]);
+assert.equal(qrRows[0].scanned_barcodes[0].value, qr.value);
+assert.equal(qrRows[0].scanned_barcodes[0].quantity, 5);
+assert.equal(qrRows[0].location, 'Rack 2');
+assert.equal(qrRows[0].part_number, '');
+assert.match(qrRows[0].description, /QR code/);
+assert.equal(capture.addAreaScan(rack, qr, 'twice').scans.length, 1);
+const photoQR = capture.captureScanRows([{ name: rack.name, photos: [{id:'p'}], scans: [{...qr,id:'q',labelPhotoId:'p'}] }]);
+const combined = capture.mergeCaptureScans([{photo:'photo_001.jpg',part_number:'PRINTED-42'}], photoQR);
+assert.equal(combined[0].part_number, 'PRINTED-42');
+assert.equal(combined[0].scanned_barcodes[0].value, qr.value);
+
 const states = [], refs = []; let si = 0, ri = 0, pushed, alert;
 const exported = {}, design = {};
 vm.runInNewContext(compile('constants/design.ts'), { exports: design, require: () => require('./load-workspace.cjs') });

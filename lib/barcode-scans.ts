@@ -1,4 +1,4 @@
-export const SCAN_TYPES = ['ean13', 'ean8', 'upc_a', 'upc_e', 'code128', 'code39', 'code93', 'codabar', 'itf14', 'datamatrix'] as const;
+export const SCAN_TYPES = ['ean13', 'ean8', 'upc_a', 'upc_e', 'code128', 'code39', 'code93', 'codabar', 'itf14', 'datamatrix', 'qr'] as const;
 export type BarcodeScan = { value: string; type: string; captured_at: string; quantity?: number };
 export function scannedBarcode(value: string, type: string): BarcodeScan {
   if (!(SCAN_TYPES as readonly string[]).includes(type) || !value.trim() || value.length > 512 || /[\x00-\x1c\x1e-\x1f\x7f]/.test(value)) {

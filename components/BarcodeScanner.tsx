@@ -20,7 +20,7 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { palette } from "../constants/workspace";
 import {
   SCAN_TYPES,
@@ -43,7 +43,13 @@ type Props = {
   continuous?: boolean;
   allowLabelPhoto?: boolean;
 };
-const settings = { barcodeTypes: [...SCAN_TYPES] };
+const modes = ["Auto", "Barcode", "QR code"] as const;
+type ScanMode = (typeof modes)[number];
+const settings = {
+  Auto: { barcodeTypes: [...SCAN_TYPES] },
+  Barcode: { barcodeTypes: SCAN_TYPES.filter((type) => type !== "qr") },
+  "QR code": { barcodeTypes: SCAN_TYPES.filter((type) => type === "qr") },
+};
 const format: Record<string, string> = {
   ean13: "EAN-13",
   ean8: "EAN-8",
@@ -53,6 +59,7 @@ const format: Record<string, string> = {
   code39: "Code 39",
   code93: "Code 93",
   datamatrix: "Data Matrix",
+  qr: "QR code",
   itf14: "ITF-14",
   codabar: "Codabar",
 };
@@ -81,6 +88,8 @@ export function BarcodeScanner({
   const camera = useRef<CameraView | null>(null);
   const [permission, requestPermission] = useCameraPermissions();
   const { height, width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const [mode, setMode] = useState<ScanMode>("Auto");
   const [open, setOpen] = useState(false);
   const [lifecycle, setLifecycle] = useState({
     foreground: AppState.currentState === "active",
@@ -164,12 +173,20 @@ export function BarcodeScanner({
     active.current = true;
     clearPending();
     savedHere.current.clear();
+    setMode("Auto");
     setLast(null);
     setSavedCount(0);
     setQuick(false);
     setTorch(false);
     setOpen(true);
     onBusy(true);
+  }
+  function selectMode(next: ScanMode) {
+    if (next === mode || pending.current || writing.current) return;
+    generation.current++;
+    setMode(next);
+    setSkipped("");
+    setError("");
   }
   function close() {
     if (writing.current || shooting.current || !active.current) return;
@@ -254,6 +271,7 @@ export function BarcodeScanner({
     if (
       !active.current ||
       epoch !== generation.current ||
+      !(settings[mode].barcodeTypes as readonly string[]).includes(result.type) ||
       pending.current ||
       writing.current ||
       blocked ||
@@ -287,12 +305,14 @@ export function BarcodeScanner({
     setSkipped("");
     setCount("1");
     setPhoto(undefined);
-    if (continuous && quick && !duplicate && !repeated) {
+    // Links and structured QR content always stop for review, even during auto-save.
+    const reviewQR = next.type === "qr" && !/^[A-Za-z0-9*_-]+$/.test(next.value);
+    if (continuous && quick && !duplicate && !repeated && !reviewQR) {
       void save(next, 1);
       return;
     }
     feedback(repeated || duplicate);
-    if (duplicate) setQuick(false);
+    if (duplicate || reviewQR) setQuick(false);
     setScan(next);
     top();
   }
@@ -354,11 +374,11 @@ export function BarcodeScanner({
     return (
       <View style={{ marginVertical: 10 }}>
         {action(
-          "Scan Barcode",
+          "Scan barcode or QR code",
           start,
           false,
           blocked,
-          "Scan barcode: " + title,
+          "Scan barcode or QR code. " + title,
         )}
       </View>
     );
@@ -372,14 +392,19 @@ export function BarcodeScanner({
       animationType="slide"
       onRequestClose={requestClose}
     >
-      <SafeAreaView style={s.safe}>
+      <View
+        style={[s.safe, {
+          paddingTop: insets.top, paddingBottom: insets.bottom,
+          paddingLeft: insets.left, paddingRight: insets.right,
+        }]}
+      >
         <KeyboardAvoidingView
           style={s.fill}
           behavior={Platform.OS === "ios" ? "padding" : undefined}
         >
           <View style={s.header}>
             <View style={s.headerCopy}>
-              <Text style={s.headerTitle}>Barcode scanner</Text>
+              <Text style={s.headerTitle}>Inventory scanner</Text>
               <Text numberOfLines={2} style={s.headerDetail}>
                 {title}
                 {continuous ? " · " + savedCount + " saved" : ""}
@@ -429,23 +454,32 @@ export function BarcodeScanner({
                 </View>
               ) : showCamera ? (
                 <>
-                  <Text
-                    accessibilityRole="header"
-                    accessibilityLiveRegion="polite"
-                    style={s.heading}
-                  >
-                    {photographing
-                      ? "Photograph the label"
-                      : saving
-                        ? "Saving scan…"
-                        : last
-                          ? "Scan the next barcode"
-                          : "Scan a barcode"}
-                  </Text>
+                  {photographing || saving ? (
+                    <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={s.heading}>
+                      {photographing ? "Photograph the label" : "Saving scan…"}
+                    </Text>
+                  ) : (
+                    <View style={s.modes}>
+                      {modes.map((option) => (
+                        <Pressable
+                          key={option}
+                          accessibilityRole="button"
+                          accessibilityLabel={option === "Auto" ? "Detect both formats" : option + " only"}
+                          accessibilityState={{ selected: mode === option }}
+                          onPress={() => selectMode(option)}
+                          style={[s.option, mode === option && s.activeOption]}
+                        >
+                          <Text style={[s.buttonText, { color: mode === option ? palette.paper : palette.link }]}>
+                            {option}
+                          </Text>
+                        </Pressable>
+                      ))}
+                    </View>
+                  )}
                   {continuous && !photographing && last && (
                     <View style={s.receipt} accessibilityLiveRegion="polite">
                       <Text style={s.success}>
-                        Last saved · Qty {last.quantity}
+                        Last saved · {format[last.type] || last.type} · Qty {last.quantity}
                       </Text>
                       <Text selectable style={s.savedCode}>
                         {displayBarcode(last.value)}
@@ -496,10 +530,11 @@ export function BarcodeScanner({
                     <>
                       <View style={[s.preview, { height: cameraHeight }]}>
                         <CameraView
+                          key={Platform.OS === "web" ? "web" : mode}
                           ref={camera}
                           facing="back"
                           enableTorch={torch}
-                          barcodeScannerSettings={settings}
+                          barcodeScannerSettings={settings[mode]}
                           onBarcodeScanned={photographing ? undefined : read}
                           onMountError={(issue) => {
                             if (
@@ -516,7 +551,17 @@ export function BarcodeScanner({
                           style={{ width: "100%", height: cameraHeight }}
                         />
                         {!photographing && (
-                          <View pointerEvents="none" style={s.guide} />
+                          <View
+                            pointerEvents="none"
+                            style={[
+                              s.guide,
+                              mode === "QR code"
+                                ? { height: cameraHeight * 0.7, aspectRatio: 1, alignSelf: "center" }
+                                : s.wideGuide,
+                            ]}
+                          >
+                            <View style={s.guideInner} />
+                          </View>
                         )}
                       </View>
                       <View style={s.row}>
@@ -525,7 +570,11 @@ export function BarcodeScanner({
                             ? "Fit the entire label in the photo."
                             : quick
                               ? "Auto-save is on. Aim at one code at a time."
-                              : "Center one barcode in the frame."}
+                              : mode === "QR code"
+                                ? "Center one QR code in the square."
+                                : mode === "Barcode"
+                                  ? "Center one barcode in the frame."
+                                  : "Aim at one barcode or QR code."}
                         </Text>
                         {action(
                           torch ? "Light off" : "Light on",
@@ -550,13 +599,21 @@ export function BarcodeScanner({
                       <Text style={already ? s.warning : s.detected}>
                         {already
                           ? "Already attached"
-                          : "Barcode detected · Not saved yet"}
+                          : scan.type === "qr"
+                            ? "QR code detected · Not saved yet"
+                            : "Barcode detected · Not saved yet"}
                       </Text>
-                      <Text selectable style={s.code}>
+                      <Text selectable style={[s.code, scan.value.length > 18 && s.longCode]}>
                         {displayBarcode(scan.value)}
                       </Text>
                       <Text style={s.copy}>
-                        {format[scan.type] || scan.type} · Scanning paused
+                        {scan.type === "qr"
+                          ? /^[a-z][a-z0-9+.-]*:/i.test(scan.value)
+                            ? "This will save the text without opening the link."
+                            : allowLabelPhoto && !photo && !already
+                              ? "Add a label photo to capture the printed part number."
+                              : "QR code · Scanning paused"
+                          : (format[scan.type] || scan.type) + " · Scanning paused"}
                       </Text>
                       {already ? (
                         <Text style={s.warning}>
@@ -725,7 +782,7 @@ export function BarcodeScanner({
             )}
           </View>
         </KeyboardAvoidingView>
-      </SafeAreaView>
+      </View>
     </Modal>
   );
 }
@@ -774,16 +831,33 @@ const s = StyleSheet.create({
     borderRadius: 15,
     justifyContent: "center",
   },
-  guide: {
-    position: "absolute",
+  modes: {
+    flexDirection: "row",
+    padding: 4,
+    borderRadius: 13,
+    backgroundColor: palette.tint,
+  },
+  option: {
+    flex: 1,
+    minHeight: 44,
+    borderRadius: 10,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  activeOption: { backgroundColor: palette.blue },
+  wideGuide: {
     left: "7%",
     right: "7%",
     top: "30%",
     bottom: "30%",
-    borderColor: "#FFFFFF",
-    borderWidth: 2,
-    borderRadius: 10,
   },
+  guide: {
+    position: "absolute",
+    borderColor: "rgba(8,24,49,0.5)",
+    borderWidth: 1,
+    borderRadius: 11,
+  },
+  guideInner: { flex: 1, borderWidth: 2, borderColor: "#FFFFFF", borderRadius: 10 },
   row: { flexDirection: "row", alignItems: "center", gap: 12 },
   card: {
     backgroundColor: palette.paper,
@@ -802,6 +876,7 @@ const s = StyleSheet.create({
     letterSpacing: 0.4,
     fontVariant: ["tabular-nums"],
   },
+  longCode: { fontSize: 18, letterSpacing: 0 },
   quantity: {
     flex: 1,
     minWidth: 0,
