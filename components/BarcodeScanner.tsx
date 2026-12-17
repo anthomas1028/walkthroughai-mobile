@@ -156,7 +156,37 @@ export function BarcodeScanner({
   );
   const epoch = generation.current;
 
+  type Field = "quantity" | "notes";
+  type Bounds = { y: number; height: number };
+  const focused = useRef<Field | null>(null);
+  const layout = useRef<{
+    viewport: number;
+    cardY: number;
+    quantity?: Bounds;
+    notes?: Bounds;
+  }>({ viewport: 0, cardY: 0 });
+
+  // The fixed actions reduce the visible scroll area independently of the keyboard.
+  function revealField() {
+    const key = focused.current;
+    const { viewport, cardY } = layout.current;
+    const field = key && layout.current[key];
+    if (!field || !viewport) return;
+    const margin = Math.max(0, (viewport - field.height) / 2);
+    scroll.current?.scrollTo({
+      y: Math.max(0, cardY + field.y - margin),
+      animated: false,
+    });
+  }
+  function focusField(key: Field) {
+    focused.current = key;
+    revealField();
+  }
+  function blurField(key: Field) {
+    if (focused.current === key) focused.current = null;
+  }
   function top() {
+    focused.current = null;
     scroll.current?.scrollTo({ y: 0, animated: false });
   }
   function clearPending() {
@@ -438,6 +468,10 @@ export function BarcodeScanner({
               ref={scroll}
               style={s.fill}
               contentContainerStyle={s.content}
+              onLayout={({ nativeEvent }) => {
+                layout.current.viewport = nativeEvent.layout.height;
+                revealField();
+              }}
               keyboardShouldPersistTaps="handled"
             >
               {!!error && !discard && (
@@ -640,9 +674,21 @@ export function BarcodeScanner({
                       ) : null}
                     </View>
                     {!already && (
-                      <View style={s.card}>
+                      <View
+                        style={s.card}
+                        onLayout={({ nativeEvent }) => {
+                          layout.current.cardY = nativeEvent.layout.y;
+                          revealField();
+                        }}
+                      >
                         <Text style={s.label}>Counted quantity</Text>
-                        <View style={s.row}>
+                        <View
+                          style={s.row}
+                          onLayout={({ nativeEvent }) => {
+                            layout.current.quantity = nativeEvent.layout;
+                            revealField();
+                          }}
+                        >
                           {action(
                             "−",
                             () =>
@@ -655,6 +701,8 @@ export function BarcodeScanner({
                           )}
                           <TextInput
                             accessibilityLabel="Counted quantity"
+                            onFocus={() => focusField("quantity")}
+                            onBlur={() => blurField("quantity")}
                             keyboardType="number-pad"
                             inputMode="numeric"
                             selectTextOnFocus
@@ -684,6 +732,12 @@ export function BarcodeScanner({
                         <Text style={s.label}>Notes (optional)</Text>
                         <TextInput
                           accessibilityLabel="Notes (optional)"
+                          onLayout={({ nativeEvent }) => {
+                            layout.current.notes = nativeEvent.layout;
+                            revealField();
+                          }}
+                          onFocus={() => focusField("notes")}
+                          onBlur={() => blurField("notes")}
                           value={notes}
                           onChangeText={setNotes}
                           placeholder="Bin, shelf or other details"
