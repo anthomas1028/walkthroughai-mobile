@@ -100,6 +100,7 @@ export function BarcodeScanner({
   const { foreground } = lifecycle;
   const [scan, setScan] = useState<BarcodeScan | null>(null);
   const [count, setCount] = useState("1");
+  const [editingNotes, setEditingNotes] = useState(false);
   const [notes, setNotes] = useState("");
   const [photo, setPhoto] = useState<ScanLabelPhoto | undefined>();
   const [photographing, setPhotographing] = useState(false);
@@ -156,21 +157,19 @@ export function BarcodeScanner({
   );
   const epoch = generation.current;
 
-  type Field = "quantity" | "notes";
   type Bounds = { y: number; height: number };
-  const focused = useRef<Field | null>(null);
+  const quantityFocused = useRef(false);
   const layout = useRef<{
     viewport: number;
     cardY: number;
     quantity?: Bounds;
-    notes?: Bounds;
   }>({ viewport: 0, cardY: 0 });
 
   // The fixed actions reduce the visible scroll area independently of the keyboard.
-  function revealField() {
-    const key = focused.current;
+  function revealQuantity() {
+    if (!quantityFocused.current) return;
     const { viewport, cardY } = layout.current;
-    const field = key && layout.current[key];
+    const field = layout.current.quantity;
     if (!field || !viewport) return;
     const margin = Math.max(0, (viewport - field.height) / 2);
     scroll.current?.scrollTo({
@@ -178,15 +177,8 @@ export function BarcodeScanner({
       animated: false,
     });
   }
-  function focusField(key: Field) {
-    focused.current = key;
-    revealField();
-  }
-  function blurField(key: Field) {
-    if (focused.current === key) focused.current = null;
-  }
   function top() {
-    focused.current = null;
+    quantityFocused.current = false;
     scroll.current?.scrollTo({ y: 0, animated: false });
   }
   function clearPending() {
@@ -194,6 +186,7 @@ export function BarcodeScanner({
     pending.current = false;
     setScan(null);
     setCount("1");
+    setEditingNotes(false);
     setNotes("");
     setPhoto(undefined);
     setPhotographing(false);
@@ -232,6 +225,10 @@ export function BarcodeScanner({
     onBusy(false);
   }
   function requestClose() {
+    if (editingNotes) {
+      setEditingNotes(false);
+      return;
+    }
     if (writing.current || shooting.current) return;
     if (discard) {
       setDiscard(false);
@@ -441,6 +438,39 @@ export function BarcodeScanner({
           style={s.fill}
           behavior={Platform.OS === "ios" ? "padding" : undefined}
         >
+          {editingNotes && scan ? (
+            <View style={s.body}>
+              <View style={s.header}>
+                <View style={s.headerCopy}>
+                  <Text style={s.headerTitle}>Scan notes</Text>
+                  <Text numberOfLines={1} style={s.headerDetail}>
+                    {displayBarcode(scan.value)}
+                  </Text>
+                </View>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Done"
+                  onPress={requestClose}
+                  style={s.close}
+                >
+                  <Text style={s.closeText}>Done</Text>
+                </Pressable>
+              </View>
+              <TextInput
+                autoFocus
+                accessibilityLabel="Notes (optional)"
+                value={notes}
+                onChangeText={setNotes}
+                placeholder="Bin, shelf or other details"
+                placeholderTextColor={palette.muted}
+                multiline
+                scrollEnabled
+                maxLength={SCAN_NOTE_LIMIT}
+                style={s.noteEditor}
+              />
+            </View>
+          ) : (
+            <>
           <View style={s.header}>
             <View style={s.headerCopy}>
               <Text style={s.headerTitle}>Inventory scanner</Text>
@@ -470,7 +500,7 @@ export function BarcodeScanner({
               contentContainerStyle={s.content}
               onLayout={({ nativeEvent }) => {
                 layout.current.viewport = nativeEvent.layout.height;
-                revealField();
+                revealQuantity();
               }}
               keyboardShouldPersistTaps="handled"
             >
@@ -678,7 +708,7 @@ export function BarcodeScanner({
                         style={s.card}
                         onLayout={({ nativeEvent }) => {
                           layout.current.cardY = nativeEvent.layout.y;
-                          revealField();
+                          revealQuantity();
                         }}
                       >
                         <Text style={s.label}>Counted quantity</Text>
@@ -686,7 +716,7 @@ export function BarcodeScanner({
                           style={s.row}
                           onLayout={({ nativeEvent }) => {
                             layout.current.quantity = nativeEvent.layout;
-                            revealField();
+                            revealQuantity();
                           }}
                         >
                           {action(
@@ -701,8 +731,8 @@ export function BarcodeScanner({
                           )}
                           <TextInput
                             accessibilityLabel="Counted quantity"
-                            onFocus={() => focusField("quantity")}
-                            onBlur={() => blurField("quantity")}
+                            onFocus={() => { quantityFocused.current = true; revealQuantity(); }}
+                            onBlur={() => { quantityFocused.current = false; }}
                             keyboardType="number-pad"
                             inputMode="numeric"
                             selectTextOnFocus
@@ -730,23 +760,18 @@ export function BarcodeScanner({
                           </Text>
                         )}
                         <Text style={s.label}>Notes (optional)</Text>
-                        <TextInput
+                        <Pressable
+                          accessibilityRole="button"
                           accessibilityLabel="Notes (optional)"
-                          onLayout={({ nativeEvent }) => {
-                            layout.current.notes = nativeEvent.layout;
-                            revealField();
-                          }}
-                          onFocus={() => focusField("notes")}
-                          onBlur={() => blurField("notes")}
-                          value={notes}
-                          onChangeText={setNotes}
-                          placeholder="Bin, shelf or other details"
-                          placeholderTextColor={palette.muted}
-                          multiline
-                          maxLength={SCAN_NOTE_LIMIT}
-                          editable={!working}
-                          style={s.notes}
-                        />
+                          accessibilityValue={{ text: notes || "Add a note" }}
+                          disabled={working}
+                          onPress={() => setEditingNotes(true)}
+                          style={s.notePreview}
+                        >
+                          <Text numberOfLines={4} style={notes ? s.noteText : s.copy}>
+                            {notes || "Bin, shelf or other details"}
+                          </Text>
+                        </Pressable>
                       </View>
                     )}
                     {allowLabelPhoto && !already && (
@@ -858,6 +883,8 @@ export function BarcodeScanner({
               </View>
             )}
           </View>
+            </>
+          )}
         </KeyboardAvoidingView>
       </View>
     </Modal>
@@ -954,8 +981,14 @@ const s = StyleSheet.create({
     fontVariant: ["tabular-nums"],
   },
   longCode: { fontSize: 18, letterSpacing: 0 },
-  notes: {
-    minHeight: 72, maxHeight: 150, padding: 12, borderRadius: 10,
+  notePreview: {
+    minHeight: 72, padding: 12, borderRadius: 10,
+    borderWidth: 1, borderColor: palette.field,
+  },
+  noteText: { fontSize: 16, lineHeight: 21, color: palette.ink },
+  noteEditor: {
+    flex: 1, minHeight: 0, margin: 12, padding: 12, borderRadius: 10,
+    backgroundColor: palette.paper,
     borderWidth: 1, borderColor: palette.field, color: palette.ink,
     textAlignVertical: "top", fontSize: 16, lineHeight: 21,
   },

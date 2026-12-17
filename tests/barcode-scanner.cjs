@@ -241,7 +241,8 @@ function fixture(existing = [], options = {}) {
     .props.onBarcodeScanned({ data: "FIRST", type: "code128" });
   tree = continuous.render();
   assert.equal(continuous.feedback[0], "success");
-  continuous.nodes(tree, "Input").find(n => n.props.accessibilityLabel === "Notes (optional)").props.onChangeText("Back of label");
+  editNote(continuous, "Back of label");
+  tree = continuous.render();
   continuous
     .nodes(tree, "Button")
     .find((b) => b.props.accessibilityLabel === "Increase counted quantity")
@@ -334,59 +335,58 @@ function fixture(existing = [], options = {}) {
     return f.nodes(f.render(), "Camera")[0].props.onBarcodeScanned;
   }
   const qr = { data: "*BN00000TEST01", type: "qr" };
-  const noteField = f => f.nodes(f.render(), "Input").find(node => node.props.accessibilityLabel === "Notes (optional)").props;
+  function editNote(f, text, expected = "") {
+    button(f, "Notes (optional)").onPress();
+    const editor = f.render();
+    assert.equal(f.nodes(editor, "Scroll").length, 0);
+    assert.deepEqual(f.nodes(editor, "Button").map(b => b.props.accessibilityLabel), ["Done"]);
+    const inputs = f.nodes(editor, "Input");
+    assert.equal(inputs.length, 1);
+    const field = inputs[0].props;
+    assert(field.autoFocus && field.multiline && field.scrollEnabled);
+    assert.equal(field.value, expected);
+    field.onChangeText(text);
+    assert.equal(f.nodes(f.render(), "Input")[0].props.value, text);
+    button(f, "Done").onPress();
+    assert.equal(button(f, "Notes (optional)").accessibilityValue.text, text);
+  }
   const noteOptions = { continuous: true, nextOrder: 7, fail: true, allowLabelPhoto: true };
   const notes = fixture([], noteOptions);
   start(notes);
   reader(notes)(qr);
-  assert.equal(noteField(notes).multiline, true);
-  assert.equal(noteField(notes).value, "");
-  // Focus arrives before the iPhone keyboard finishes resizing the form.
   const form = notes.render();
   const viewport = notes.nodes(form, "Scroll")[0].props;
   const [card, row] = notes.nodes(form, "View").filter(n => n.props.onLayout);
-  const [qty, memo] = notes.nodes(form, "Input");
+  const qty = notes.nodes(form, "Input")[0].props;
   const size = (y, height) => ({ nativeEvent: { layout: { y, height } } });
   let offset = 0;
   viewport.ref.current = { scrollTo: ({ y }) => { offset = y; } };
-  viewport.onLayout(size(0, 620));
   card.props.onLayout(size(210, 280));
   row.props.onLayout(size(48, 54));
-  memo.props.onLayout(size(145, 72));
-  memo.props.onFocus();
-  viewport.onLayout(size(0, 291));
-  assert(offset <= 355 && offset + 291 >= 427, "Notes above actions");
-  memo.props.onLayout(size(145, 150));
-  viewport.onLayout(size(0, 172));
-  assert(offset <= 355 && offset + 172 >= 505, "Expanded notes visible");
-  qty.props.onFocus();
-  memo.props.onBlur();
+  qty.onFocus();
   viewport.onLayout(size(0, 135));
-  assert(offset <= 258 && offset + 135 >= 312, "Quantity visible after keyboard switch");
-  qty.props.onBlur();
-  offset = 0;
-  viewport.onLayout(size(0, 620));
-  assert.equal(offset, 0, "No scroll after blur");
-  noteField(notes).onChangeText("  Rack 9\nTop shelf  ");
+  assert(offset <= 258 && offset + 135 >= 312);
+  qty.onBlur();
+  editNote(notes, "1");
+  editNote(notes, "  Rack 9\nTop shelf  ", "1");
+  assert.equal(notes.attachments.length, 0);
   await button(notes, "Save & next").onPress();
-  assert.equal(noteField(notes).value, "  Rack 9\nTop shelf  ", "Keep note after write failure");
+  assert.equal(button(notes, "Notes (optional)").accessibilityValue.text, "  Rack 9\nTop shelf  ", "Keep note after write failure");
   noteOptions.fail = false;
   await button(notes, "Save & next").onPress();
   assert.equal(notes.attachments[0].notes, "Rack 9\nTop shelf");
   assert.equal(notes.attachments[0].scan_order, 7);
   noteOptions.nextOrder = 8;
   reader(notes)({data: "000011", type: "code128"});
-  assert.equal(noteField(notes).value, "", "Next code starts with an empty note");
-  noteField(notes).onChangeText("Do not carry over");
+  editNote(notes, "Do not carry over");
   button(notes, "Scan again").onPress();
   reader(notes)({data: "000012", type: "code128"});
-  assert.equal(noteField(notes).value, "");
-  noteField(notes).onChangeText("Press 4");
+  editNote(notes, "Press 4");
   await button(notes, "Save & next").onPress();
   assert.equal(notes.attachments[1].notes, "Press 4");
   assert.equal(notes.attachments[1].scan_order, 8);
   reader(notes)({data: "A", type: "qr"});
-  noteField(notes).onChangeText("    ");
+  editNote(notes, "    ");
   await button(notes, "Save & next").onPress();
   assert(!("notes" in notes.attachments[2]), "Omit blank notes");
   console.log("PASS: optional QR and barcode notes, retry, multiline input and no note carryover.");
@@ -430,7 +430,7 @@ function fixture(existing = [], options = {}) {
   const single = fixture();
   start(single);
   reader(single)(qr);
-  noteField(single).onChangeText("Item-specific");
+  editNote(single, "Item-specific");
   await button(single, "Attach code to this item").onPress();
   assert.equal(single.attachments[0].notes, "Item-specific");
   assert.equal(single.attachments[0].value, qr.data);
