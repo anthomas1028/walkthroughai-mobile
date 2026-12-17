@@ -35,7 +35,7 @@ const stubs = { '../lib/pick-photo-zip': {}, '../lib/import-photo-zip': {}, "../
   '../components/WorkspaceScreen': { WorkspaceScreen: 'View' },
   '../components/AppBackdrop': { AppBackdrop: () => null },
   '../components/BarcodeScanner': { BarcodeScanner: props => ({ type: 'AreaScanner', props }) },
-  '../components/ScannedBarcodes': { ScannedBarcodes: () => null },
+  '../components/ScannedBarcodes': { ScannedBarcodes: props => ({ type: 'Log', props }) },
   '../lib/barcode-scans': scans, '../lib/capture-scans': capture,
   '../lib/capture-drafts': { saveCaptureDraft: async () => {} },
   '../constants/design': design, '../hooks/use-connection': { useConnection: () => ({ connection: 'offline' }) },
@@ -107,6 +107,40 @@ function find(tree, type) { const values = []; const walk = node => { if (!node 
   console.log('PASS: visible area scanner at zero photos, offline scan save, stable scan identity, no invented part numbers and scan-only continuation.');
   const readyIndex = 0;
   const groupsIndex = readyIndex + 1;
+  // Return to a previous area, add notes, then restore with the same camera timestamps.
+  states[groupsIndex] = [{id:'a',name:'West',photos:[]}, {id:'b',name:'East',photos:[]}];
+  const getLog = () => find(render(), 'Log')[0].props;
+  const area = name => find(render(), 'AreaScanner').find(node => node.props.title === 'Scan in ' + name).props;
+  const when = '2026-12-17T14:30:01.012Z';
+  await area('West').onAttach({ ...qr, value:'Z9', captured_at:when, notes:'Slot 1' });
+  await area('East').onAttach({ ...scan, value:'002', captured_at:when }, {uri:'file:///east.jpg', width:800, height:900});
+  await area('West').onAttach({ ...qr, value:'A1', captured_at:when }, {uri:'file:///west.jpg', width:800, height:900});
+  assert.equal(area('East').nextOrder, 4);
+  assert.deepEqual(Array.from(getLog().scans, s => s.value), ['Z9','002','A1']);
+  getLog().onNoteChange(getLog().scans[1], 'Slot 2');
+  const groups = JSON.parse(JSON.stringify(states[groupsIndex]));
+  const rows = capture.captureScanRows(groups);
+  assert.deepEqual(Array.from(rows, r => r.scanned_barcodes[0].scan_order), [1,2,3]);
+  const output = capture.mergeCaptureScans([
+    {photo:'photo_001.jpg', manufacturer_part_number:'WEST'},
+    {photo:'photo_999.jpg', description:'Unscanned'},
+    {photo:'photo_002.jpg', manufacturer_part_number:'EAST'},
+  ], rows);
+  assert.equal(output[1].description,'Unscanned');
+  const byScan = output.filter(r => r.scanned_barcodes);
+  assert.deepEqual(Array.from(byScan, r => r.scanned_barcodes[0].value), ['Z9','002','A1']);
+  assert.deepEqual(Array.from(byScan, r => r.scanned_barcodes[0].notes), ['Slot 1','Slot 2',undefined]);
+  assert.deepEqual(Array.from(byScan, r => r.manufacturer_part_number), ['','EAST','WEST']);
+  assert.equal(byScan[1].photo,'photo_002.jpg');
+  assert.equal(byScan[1].notes.match(/Camera scan/g).length, 1);
+  getLog().onRemove(getLog().scans[1]);
+  assert.deepEqual(Array.from(getLog().scans, s => s.scan_order),[1,3]);
+  assert.equal(area('West').nextOrder, 4);
+  const older = [{name:'A', scans:[{...qr, id:'1', captured_at:'2026-10-15T12:30:01.000Z'},
+    {...qr,id:'3', captured_at:'2026-10-15T12:30:03.000Z'}]},
+    {name:'B', scans:[{...scan,id:'2', captured_at:'2026-10-15T12:30:02.000Z'}]}];
+  assert.deepEqual(Array.from(capture.captureLog(older), r => r.id), ['1','2','3']);
+  console.log('PASS: global scan order, equal timestamps, older drafts, photo links, edits and removals.');
   const savedGroup = { id: 'saved', name: 'Saved area', photos: [], scans: [scan] };
   let restored = [savedGroup];
   let effects = [];

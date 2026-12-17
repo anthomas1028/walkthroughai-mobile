@@ -860,7 +860,8 @@ export default function WalkthroughDetailScreen() {
                             <Text numberOfLines={1} style={styles.partNumber}>{displayPartNumber(item)}</Text>
                           ) : null}
                           <Text numberOfLines={1} style={styles.partMeta}>
-                            {[item.vendor, item.size_specification].filter(Boolean).join(" · ") || "No additional details"}
+                            {[item.scanned_barcodes?.[0]?.scan_order ? `Scan #${item.scanned_barcodes[0].scan_order}` : null,
+                              item.scanned_barcodes?.[0]?.notes, item.vendor, item.size_specification].filter(Boolean).join(" · ") || "No additional details"}
                           </Text>
                         </View>
                         <Ionicons name="chevron-forward" size={20} color={palette.muted} />

@@ -241,6 +241,7 @@ function fixture(existing = [], options = {}) {
     .props.onBarcodeScanned({ data: "FIRST", type: "code128" });
   tree = continuous.render();
   assert.equal(continuous.feedback[0], "success");
+  continuous.nodes(tree, "Input").find(n => n.props.accessibilityLabel === "Notes (optional)").props.onChangeText("Back of label");
   continuous
     .nodes(tree, "Button")
     .find((b) => b.props.accessibilityLabel === "Increase counted quantity")
@@ -274,6 +275,7 @@ function fixture(existing = [], options = {}) {
     "Successful save shows last saved receipt",
   );
   assert.equal(continuous.attachments[0].quantity, 2);
+  assert.equal(continuous.attachments[0].notes, "Back of label");
   assert.equal(continuous.pictures[0].uri, "file:///label.jpg");
   assert(
     continuous.nodes(tree, "Camera")[0].props.onBarcodeScanned,
@@ -332,6 +334,36 @@ function fixture(existing = [], options = {}) {
     return f.nodes(f.render(), "Camera")[0].props.onBarcodeScanned;
   }
   const qr = { data: "*BN00000TEST01", type: "qr" };
+  const noteField = f => f.nodes(f.render(), "Input").find(node => node.props.accessibilityLabel === "Notes (optional)").props;
+  const noteOptions = { continuous: true, nextOrder: 7, fail: true, allowLabelPhoto: true };
+  const notes = fixture([], noteOptions);
+  start(notes);
+  reader(notes)(qr);
+  assert.equal(noteField(notes).multiline, true);
+  assert.equal(noteField(notes).value, "");
+  noteField(notes).onChangeText("  Rack 9\nTop shelf  ");
+  await button(notes, "Save & next").onPress();
+  assert.equal(noteField(notes).value, "  Rack 9\nTop shelf  ", "Keep note after write failure");
+  noteOptions.fail = false;
+  await button(notes, "Save & next").onPress();
+  assert.equal(notes.attachments[0].notes, "Rack 9\nTop shelf");
+  assert.equal(notes.attachments[0].scan_order, 7);
+  noteOptions.nextOrder = 8;
+  reader(notes)({data: "000011", type: "code128"});
+  assert.equal(noteField(notes).value, "", "Next code starts with an empty note");
+  noteField(notes).onChangeText("Do not carry over");
+  button(notes, "Scan again").onPress();
+  reader(notes)({data: "000012", type: "code128"});
+  assert.equal(noteField(notes).value, "");
+  noteField(notes).onChangeText("Press 4");
+  await button(notes, "Save & next").onPress();
+  assert.equal(notes.attachments[1].notes, "Press 4");
+  assert.equal(notes.attachments[1].scan_order, 8);
+  reader(notes)({data: "A", type: "qr"});
+  noteField(notes).onChangeText("    ");
+  await button(notes, "Save & next").onPress();
+  assert(!("notes" in notes.attachments[2]), "Omit blank notes");
+  console.log("PASS: optional QR and barcode notes, retry, multiline input and no note carryover.");
   const qrFixture = fixture([], { continuous: true, allowLabelPhoto: true });
   start(qrFixture);
   const getTypes = () => qrFixture.nodes(qrFixture.render(), "Camera")[0].props.barcodeScannerSettings.barcodeTypes;
@@ -372,7 +404,9 @@ function fixture(existing = [], options = {}) {
   const single = fixture();
   start(single);
   reader(single)(qr);
+  noteField(single).onChangeText("Item-specific");
   await button(single, "Attach code to this item").onPress();
+  assert.equal(single.attachments[0].notes, "Item-specific");
   assert.equal(single.attachments[0].value, qr.data);
   const withQR = scans.attachBarcode(original, single.attachments[0]);
   assert.equal(withQR.part_number, original.part_number);

@@ -10,11 +10,12 @@ export type SourcingPart = {
   photos: PartPhoto[];
 };
 
-export function savedParts<T extends { id: number }>(items: T[], parts?: SourcingPart[]) {
+export function savedParts<T extends { id: number; scanned_barcodes?: unknown[] }>(items: T[], parts?: SourcingPart[]) {
   if (!parts) return items.map(item => ({ ...item, part: undefined as SourcingPart | undefined }));
   const byId = new Map(items.map(item => [item.id, item]));
   return parts.flatMap((part, index) => {
-    const primary = byId.get(part.item_ids[0]);
+    const primary = part.item_ids.map(id => byId.get(id)).find(row => row?.scanned_barcodes?.length)
+      ?? byId.get(part.item_ids[0]);
     return primary ? [{ ...primary, ...part.summary, item_number: index + 1, part }] : [];
   });
 }

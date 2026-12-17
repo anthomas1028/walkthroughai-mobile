@@ -8,8 +8,8 @@ import { API_BASE_URL, apiFetch } from "../lib/api";
 import { createPolishedStyles } from "../lib/polished-styles";
 import { BarcodeScanner, type ScanLabelPhoto } from "../components/BarcodeScanner";
 import { ScannedBarcodes } from "../components/ScannedBarcodes";
-import { scanKey, type BarcodeScan } from "../lib/barcode-scans";
-import { addAreaScan, type CapturedScan } from "../lib/capture-scans";
+import { nextScanOrder, scanKey, type BarcodeScan } from "../lib/barcode-scans";
+import { addAreaScan, captureLog, type CapturedScan } from "../lib/capture-scans";
 import { saveCaptureDraft } from "../lib/capture-drafts";
 import { UI } from "../constants/design";
 import { useConnection } from "../hooks/use-connection";
@@ -269,7 +269,19 @@ export default function WalkthroughPhotoScreen() {
     [groups]
   );
 
-  const scanCount = groups.reduce((count, group) => count + (group.scans?.length || 0), 0);
+  const scans = useMemo(() => captureLog(groups), [groups]);
+  const scanCount = scans.length;
+  const nextOrder = nextScanOrder(scans);
+  const canChangeScan = draftReady && !isContinuing && !isOpeningPicker && scanningArea === null;
+
+  function changeScan(id: string, notes?: string) {
+    setGroups(current => current.map(area => {
+      if (!area.scans?.some(scan => scan.id === id)) return area;
+      return { ...area, scans: notes === undefined
+        ? area.scans.filter(scan => scan.id !== id)
+        : area.scans.map(scan => scan.id === id ? { ...scan, notes } : scan) };
+    }));
+  }
 
   async function captureBarcode(groupId: string, scan: BarcodeScan, labelPhoto?: ScanLabelPhoto) {
     const current = groups.find(group => group.id === groupId);
@@ -281,7 +293,7 @@ export default function WalkthroughPhotoScreen() {
     const photoId = labelPhoto ? createId('scan-label') : undefined;
     const next = groups.map(group => {
       if (group.id !== groupId) return group;
-      const updated = addAreaScan(group, scan, scanId);
+      const updated = addAreaScan(group, { ...scan, scan_order: nextOrder }, scanId);
       return { ...updated, scans: updated.scans?.map(value => value.id === scanId ? { ...value, labelPhotoId: photoId } : value), photos: labelPhoto ? [...group.photos, { id: photoId!, uri: labelPhoto.uri, width: labelPhoto.width, height: labelPhoto.height, location: group.name, fileName: `${photoId}.jpg`, mimeType: 'image/jpeg', fileSize: 0 }] : group.photos };
     });
     const saved = await storeGroups(key, next);
@@ -1092,16 +1104,18 @@ export default function WalkthroughPhotoScreen() {
                       </Pressable>
                     </View>
                   </View>
-                  <BarcodeScanner key={`${group.id}-${scannerEpoch}`} continuous allowLabelPhoto existing={group.scans || []} otherScans={groups.filter(other => other.id !== group.id).flatMap(other => other.scans || [])}
+                  <BarcodeScanner key={`${group.id}-${scannerEpoch}`} continuous allowLabelPhoto nextOrder={nextOrder} existing={group.scans || []} otherScans={groups.filter(other => other.id !== group.id).flatMap(other => other.scans || [])}
                     blocked={!draftReady || isContinuing || isOpeningPicker || (scanningArea !== null && scanningArea !== group.id)}
-                    title={`Scan in ${group.name}`} attachLabel="Save scan in this area" contextText="Set the quantity and add a label photo if you need the printed part number. Scans work offline."
+                    title={`Scan in ${group.name}`} attachLabel="Save scan in this area" contextText="Scans stay in order across areas. Add notes or a label photo before saving. Works offline."
                     onBusy={busy => setScanningArea(busy ? group.id : null)} onAttach={(scan, photo) => captureBarcode(group.id, scan, photo)} />
-                  <ScannedBarcodes scans={group.scans} onRemove={!isOpeningPicker && scanningArea === null ? scan => setGroups(current => current.map(area => area.id === group.id ? { ...area, scans: (area.scans || []).filter(value => scanKey(value) !== scanKey(scan)) } : area)) : undefined} />
                 </View>
               ))}
             </View>
           )}
 
+          <ScannedBarcodes capture scans={scans}
+            onNoteChange={canChangeScan ? (scan, notes) => changeScan(scan.id, notes) : undefined}
+            onRemove={canChangeScan ? scan => changeScan(scan.id) : undefined} />
           {groups.length === 0 && captureOptions}
           {isOpeningPicker && (
             <View accessibilityLiveRegion="polite" style={{ padding: 16, gap: 12 }}>

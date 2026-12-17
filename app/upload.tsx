@@ -8,11 +8,11 @@ import { createPolishedStyles } from "../lib/polished-styles";
 import { CompletedWalkthroughActions } from '../components/CompletedWalkthroughActions';
 import { resolveReviewPhoto, reviewPhotos } from '../lib/review-photos';
 import { InventoryItemSummary } from "../components/InventoryItemSummary";
-import { captureScanRows, mergeCaptureScans, isScanReference } from "../lib/capture-scans";
+import { captureScanRows, inScanOrder, mergeCaptureScans, isScanReference } from "../lib/capture-scans";
 import { saveCaptureDraft } from "../lib/capture-drafts";
 import { BarcodeScanner } from "../components/BarcodeScanner";
 import { ScannedBarcodes } from "../components/ScannedBarcodes";
-import { attachBarcode, removeBarcode, type BarcodeScan } from "../lib/barcode-scans";
+import { attachBarcode, nextScanOrder, removeBarcode, scanKey, type BarcodeScan } from "../lib/barcode-scans";
 import { BarcodeSummary, type BarcodeEvidence } from "../components/BarcodeSummary";
 import { useConnection } from "../hooks/use-connection";
 import { PhotoNavigation } from "../components/PhotoNavigation";
@@ -753,9 +753,9 @@ export default function UploadScreen() {
     RecognitionResult[]
   >([]);
 
-  const [reviewMode, setReviewMode] = useState<
-    "area" | "all"
-  >("area");
+  const [chosenReviewMode, setReviewMode] = useState<"area" | "all" | null>(null);
+  const hasScans = results.some(row => row.scanned_barcodes?.length);
+  const reviewMode = chosenReviewMode ?? (hasScans ? "all" : "area");
 
   const [collapsedAreas, setCollapsedAreas] = useState<
     Record<string, boolean>
@@ -821,7 +821,7 @@ export default function UploadScreen() {
           saved.prepared = [];
         }
         setPhotos(saved.photos);
-        setCapturedScans((saved.captureScans || []).map(row => normalizeResult(row as RecognitionResult)));
+        setCapturedScans(inScanOrder((saved.captureScans || []).map(row => normalizeResult(row as RecognitionResult))));
         recoveryRef.current = saved;
         setTeamSessionId(saved.teamSessionId || "");
         setTeamArea(saved.teamArea || "");
@@ -833,9 +833,14 @@ export default function UploadScreen() {
         pendingUpload.current = { key: JSON.stringify([saved.customerName, saved.customerId, saved.photos]), prepared: saved.prepared, uploadId: saved.uploadId, uploaded: new Set(saved.uploaded) };
         setCurrentJobId(saved.jobId);
         setCompletionAlertToken(saved.completionAlertToken || "");
-        setResults(saved.results.map(row => normalizeResult(row as RecognitionResult)));
+        const restored = saved.results.map(row => normalizeResult(row as RecognitionResult));
+        const ordered = inScanOrder(restored);
+        setResults(ordered);
         setRemovedPhotos(saved.removedPhotos || []);
-        if (saved.editDraft && typeof saved.editingIndex === "number") { setEditingIndex(saved.editingIndex); setEditDraft(normalizeResult(saved.editDraft as RecognitionResult)); }
+        if (saved.editDraft && typeof saved.editingIndex === "number" && restored[saved.editingIndex]) {
+          setEditingIndex(ordered.indexOf(restored[saved.editingIndex]));
+          setEditDraft(normalizeResult(saved.editDraft as RecognitionResult));
+        }
         setCompletedCustomer(saved.customerName);
         setWalkthroughName(saved.customerName);
       }
@@ -923,7 +928,8 @@ export default function UploadScreen() {
     if (!correctedWorkbookUrl || !savedLayout) return rows;
     const byId = new Map(rows.map(row => [row.result.id, row]));
     return savedLayout.parts.flatMap(part => {
-      const row = byId.get(part.item_ids[0]);
+      const row = part.item_ids.map(id => byId.get(id)).find(entry => entry?.result.scanned_barcodes?.length)
+        ?? byId.get(part.item_ids[0]);
       return row ? [{ ...row, part }] : [];
     });
   }, [results, correctedWorkbookUrl, savedLayout]);
@@ -1617,6 +1623,7 @@ export default function UploadScreen() {
       <Text style={styles.areaReviewTitle}>{part.summary.description || 'Inventory item'}</Text>
       {!!number && <Text selectable style={styles.reviewProgressText}>{number}</Text>}
       <FastenalPart match={part.fastenal_match} />
+      <ScannedBarcodes scans={result.scanned_barcodes} />
       <PartPhotoStrip photos={sources} onSelect={photo => {
         if (sources.every(source => source.uri) && photo.uri) {
           setPartViewer({ title: number || part.summary.description || 'Item photos',
@@ -2331,7 +2338,7 @@ export default function UploadScreen() {
                 </Text>
 
                 <Text style={styles.description}>
-                  {photoCount === 0 && capturedScans.length > 0 ? `${capturedScans.length} barcode scans saved on this device. Review product details before saving.` : photoCount > 0
+                  {photoCount === 0 && capturedScans.length > 0 ? `${capturedScans.length} scans saved on this device. Review product details before saving.` : photoCount > 0
                     ? `${photoCount} ${
                         photoCount === 1
                           ? "photo is"
@@ -2616,7 +2623,7 @@ export default function UploadScreen() {
                           reviewMode === "all" && styles.reviewModeTextActive,
                         ]}
                       >
-                        All
+                        {hasScans ? "Scan order" : "All"}
                       </Text>
                     </Pressable>
                   </View>
@@ -2693,6 +2700,7 @@ export default function UploadScreen() {
                           identifier={displayedPartNumber || result.vendor_part_number || result.customer_part_number || result.fastenal_part_number || result.scanned_barcodes?.[0]?.value || ''}
                           identifierLabel={displayedPartNumber || result.vendor_part_number || result.customer_part_number || result.fastenal_part_number ? 'Part number' : 'Scanned code'}
                           photoUri={resolveReviewPhoto(result, recoveryRef.current?.photos || photos)?.uri}
+                          scans={result.scanned_barcodes}
                           quantity={result.scanned_barcodes?.length === 1 ? result.scanned_barcodes[0].quantity : undefined}
                           location={result.location}
                           status={reviewReasons.length ? 'Missing details' : correctedWorkbookUrl ? 'Saved' : 'Saving'}
@@ -2892,6 +2900,7 @@ export default function UploadScreen() {
                           identifier={displayedPartNumber || result.vendor_part_number || result.customer_part_number || result.fastenal_part_number || result.scanned_barcodes?.[0]?.value || ''}
                           identifierLabel={displayedPartNumber || result.vendor_part_number || result.customer_part_number || result.fastenal_part_number ? 'Part number' : 'Scanned code'}
                           photoUri={resolveReviewPhoto(result, recoveryRef.current?.photos || photos)?.uri}
+                          scans={result.scanned_barcodes}
                           quantity={result.scanned_barcodes?.length === 1 ? result.scanned_barcodes[0].quantity : undefined}
                           location={result.location}
                           status={reviewReasons.length ? 'Missing details' : correctedWorkbookUrl ? 'Saved' : 'Saving'}
@@ -3406,6 +3415,7 @@ export default function UploadScreen() {
 
                   <BarcodeSummary evidence={editDraft.barcode_evidence} />
                   {<BarcodeScanner key={`scanner-${editingIndex}`} existing={editDraft.scanned_barcodes || []}
+                    nextOrder={nextScanOrder(results.flatMap((item, index) => (index === editingIndex ? editDraft : item).scanned_barcodes || []))}
                     otherScans={results.flatMap((item, index) => index === editingIndex ? [] : [...(item.scanned_barcodes || []), ...(item.barcode_evidence?.codes || []).map(code => ({ value: code.value, type: code.format.toLowerCase().replace(/[^a-z0-9]/g, '').replace(/^upca$/, 'upc_a').replace(/^upce$/, 'upc_e'), captured_at: '' }))])}
                     blocked={reviewTask !== null && reviewTask !== 'barcode'}
                     onBusy={busy => setReviewTask(busy ? 'barcode' : null)}
@@ -3414,7 +3424,12 @@ export default function UploadScreen() {
                       if (!current) throw new Error('Open an inventory item before attaching a barcode.');
                       await persistReviewPatch(attachBarcode(current, scan));
                     }} />}
-                  <ScannedBarcodes scans={editDraft.scanned_barcodes} onRemove={!reviewTask ? scan => {
+                  <ScannedBarcodes scans={editDraft.scanned_barcodes}
+                    onNoteChange={!reviewTask ? (scan, notes) => setEditDraft(current => current && ({
+                      ...current, scanned_barcodes: current.scanned_barcodes?.map(entry =>
+                        scanKey(entry) === scanKey(scan) ? { ...entry, notes } : entry),
+                    })) : undefined}
+                    onRemove={!reviewTask ? scan => {
                     const current = editDraftLatest.current;
                     if (current) void persistReviewPatch(removeBarcode(current, scan)).catch(() => Alert.alert('Scan not saved', 'Keep this item open and retry saving the scan change.'));
                   } : undefined} />

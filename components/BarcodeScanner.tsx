@@ -24,6 +24,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { palette } from "../constants/workspace";
 import {
   SCAN_TYPES,
+  SCAN_NOTE_LIMIT,
   displayBarcode,
   scannedBarcode,
   scanKey,
@@ -33,6 +34,7 @@ import {
 export type ScanLabelPhoto = { uri: string; width: number; height: number };
 type Props = {
   existing: BarcodeScan[];
+  nextOrder?: number;
   otherScans: BarcodeScan[];
   blocked: boolean;
   onAttach: (scan: BarcodeScan, photo?: ScanLabelPhoto) => Promise<void>;
@@ -77,6 +79,7 @@ export function BarcodeScanner({
   continuous = false,
   allowLabelPhoto = false,
   existing,
+  nextOrder,
   otherScans,
   blocked,
   onAttach,
@@ -97,6 +100,7 @@ export function BarcodeScanner({
   const { foreground } = lifecycle;
   const [scan, setScan] = useState<BarcodeScan | null>(null);
   const [count, setCount] = useState("1");
+  const [notes, setNotes] = useState("");
   const [photo, setPhoto] = useState<ScanLabelPhoto | undefined>();
   const [photographing, setPhotographing] = useState(false);
   const [torch, setTorch] = useState(false);
@@ -160,6 +164,7 @@ export function BarcodeScanner({
     pending.current = false;
     setScan(null);
     setCount("1");
+    setNotes("");
     setPhoto(undefined);
     setPhotographing(false);
     setDiscard(false);
@@ -236,7 +241,11 @@ export function BarcodeScanner({
     writing.current = true;
     setSaving(true);
     setError("");
-    const record = { ...value, quantity: qty };
+    const record: BarcodeScan = {
+      ...value, quantity: qty,
+      ...(nextOrder ? { scan_order: nextOrder } : {}),
+      ...(notes.trim() ? { notes: notes.trim() } : {}),
+    };
     try {
       await onAttach(record, label);
       if (quick) feedback(false);
@@ -479,11 +488,12 @@ export function BarcodeScanner({
                   {continuous && !photographing && last && (
                     <View style={s.receipt} accessibilityLiveRegion="polite">
                       <Text style={s.success}>
-                        Last saved · {format[last.type] || last.type} · Qty {last.quantity}
+                        Last saved{last.scan_order ? ` #${last.scan_order}` : ""} · {format[last.type] || last.type} · Qty {last.quantity}
                       </Text>
                       <Text selectable style={s.savedCode}>
                         {displayBarcode(last.value)}
                       </Text>
+                      {!!last.notes && <Text numberOfLines={2} style={s.copy}>{last.notes}</Text>}
                     </View>
                   )}
                   {!!skipped && (
@@ -603,6 +613,7 @@ export function BarcodeScanner({
                             ? "QR code detected · Not saved yet"
                             : "Barcode detected · Not saved yet"}
                       </Text>
+                      {!!nextOrder && !already && <Text style={s.copy}>Scan #{nextOrder}</Text>}
                       <Text selectable style={[s.code, scan.value.length > 18 && s.longCode]}>
                         {displayBarcode(scan.value)}
                       </Text>
@@ -670,6 +681,18 @@ export function BarcodeScanner({
                             Enter a whole number from 1 to 9,999.
                           </Text>
                         )}
+                        <Text style={s.label}>Notes (optional)</Text>
+                        <TextInput
+                          accessibilityLabel="Notes (optional)"
+                          value={notes}
+                          onChangeText={setNotes}
+                          placeholder="Bin, shelf or other details"
+                          placeholderTextColor={palette.muted}
+                          multiline
+                          maxLength={SCAN_NOTE_LIMIT}
+                          editable={!working}
+                          style={s.notes}
+                        />
                       </View>
                     )}
                     {allowLabelPhoto && !already && (
@@ -729,8 +752,8 @@ export function BarcodeScanner({
                   <Text style={s.label}>Auto-save single items</Text>
                   <Text style={s.copy}>
                     {quick
-                      ? "Saving each new code at qty 1 without a photo."
-                      : "Save each new code at qty 1 without a photo."}
+                      ? "Qty 1, no photo. Add notes in Scan order after closing."
+                      : "Save at qty 1. Add notes later in Scan order."}
                   </Text>
                 </View>
                 <View style={[s.switch, quick && s.switchOn]}>
@@ -877,6 +900,11 @@ const s = StyleSheet.create({
     fontVariant: ["tabular-nums"],
   },
   longCode: { fontSize: 18, letterSpacing: 0 },
+  notes: {
+    minHeight: 72, maxHeight: 150, padding: 12, borderRadius: 10,
+    borderWidth: 1, borderColor: palette.field, color: palette.ink,
+    textAlignVertical: "top", fontSize: 16, lineHeight: 21,
+  },
   quantity: {
     flex: 1,
     minWidth: 0,
